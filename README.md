@@ -1,5 +1,12 @@
 # Retirement Principal Calculator
 
+[![Live demo](https://img.shields.io/badge/live_demo-odinokov.github.io%2FFIRE-0a7f4f)](https://odinokov.github.io/FIRE)
+[![GitHub Pages](https://img.shields.io/github/deployments/odinokov/FIRE/github-pages?label=pages)](https://github.com/odinokov/FIRE/deployments)
+[![License: MIT](https://img.shields.io/github/license/odinokov/FIRE)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/odinokov/FIRE)](https://github.com/odinokov/FIRE/commits/main)
+![No dependencies](https://img.shields.io/badge/dependencies-none-lightgrey)
+![No build step](https://img.shields.io/badge/build_step-none-lightgrey)
+
 A single-file Monte Carlo retirement calculator that answers one question:
 
 > Standing at retirement age, how much money do I need invested today so that, with at least probability `target`, my portfolio survives until I die?
@@ -9,6 +16,17 @@ There is no accumulation phase, no monthly-contribution planner, no advice. Just
 ## Running it
 
 Use the hosted version at <https://odinokov.github.io/FIRE>, or double-click `index.html` to run it locally. It opens in your browser and runs entirely client-side. Nothing is uploaded; no API keys; no analytics; no external network requests; no build step. The math runs in pure JavaScript using typed arrays — 10,000 simulated retirements complete in roughly 150–300 ms on commodity hardware.
+
+### R / Shiny version
+
+`retirement_calculator.R` is the same model as a single-file Shiny app. It needs only the `shiny` package:
+
+```r
+install.packages("shiny")
+shiny::runApp("retirement_calculator.R")
+```
+
+The two implementations share the same defaults, AR(1) inflation, bisection, and output fields; they differ only by Monte Carlo noise.
 
 ## Inputs explained
 
@@ -231,7 +249,7 @@ It is **not investment advice**. It is a model that takes your assumptions and r
 
 ## License
 
-MIT License
+[MIT](LICENSE)
 
 ---
 

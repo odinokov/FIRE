@@ -7,8 +7,8 @@ library(shiny)
 # that, with probability >= target, the portfolio survives until
 # death_age?
 #
-# All numerical defaults validated against external sources; see the
-# accompanying RETIREMENT_CALCULATOR_LOGIC.md for citations.
+# All numerical defaults validated against external sources; see
+# README.md ("Where the defaults come from") for citations.
 # Note: the default health_insurance_cpi was raised from 0.039 to 0.050
 # based on Milliman (4.7%) and HealthView Services (5.8%) projections,
 # which are higher than the BLS backward-looking 3.4% historical figure.
