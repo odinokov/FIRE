@@ -83,7 +83,7 @@
     display: grid; gap: 44px;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   }
-  @media (max-width: 880px) { .grid { grid-template-columns: 1fr; gap: 36px; } }
+  @media (max-width: 880px) { .grid { grid-template-columns: minmax(0,1fr); gap: 20px; } }
 
   /* ---------- inputs ---------- */
   .card {
@@ -104,8 +104,8 @@
     content: ""; width: 22px; height: 2px; background: var(--accent);
   }
 
-  .row { display: grid; grid-template-columns: 1fr; gap: 14px; }
-  .row.two { grid-template-columns: 1fr 1fr; }
+  .row { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .row.two { grid-template-columns: repeat(2,minmax(0,1fr)); }
   @media (max-width: 540px) { .row.two { grid-template-columns: 1fr; } }
 
   label { display: block; }
@@ -114,13 +114,13 @@
     margin-bottom: 6px;
   }
   /* tabular figures for every numeric field and result value */
-  input[type="number"], input[type="range"], .range-val,
+  input[type="number"], input[type="range"],
   .principal, .principal-sub, .voo-num { font-variant-numeric: tabular-nums; }
   input[type="number"], input[type="range"] {
     font-family: inherit;
     width: 100%;
     background: var(--surface); border: 1px solid var(--border-input);
-    color: var(--text); padding: 10px 12px; font-size: 15px;
+    color: var(--text); padding: 10px 12px; font-size: 16px;
     border-radius: 6px; outline: none;
     accent-color: var(--text);
     transition: border-color .15s, background .15s, box-shadow .15s;
@@ -134,14 +134,10 @@
   input[type="number"] { -moz-appearance: textfield; }
 
   /* range with value */
-  .range-row { display: grid; grid-template-columns: 1fr 80px; gap: 12px; align-items: center; }
-  .range-val {
-    font-size: 14px;
-    color: var(--text-dim); text-align: right;
-  }
+  .range-row { display: grid; grid-template-columns: minmax(0,1fr) 100px; gap: 12px; align-items: center; }
   input[type="range"] {
     -webkit-appearance: none; appearance: none;
-    padding: 0; height: 3px; background: var(--rule); border-radius: 2px; cursor: pointer;
+    padding: 0; height: 32px; background: transparent; border: none; cursor: pointer;
   }
   input[type="range"]:focus-visible {
     outline: 2px solid var(--text); outline-offset: 4px; border-radius: 2px;
@@ -149,10 +145,10 @@
   /* fully self-styled track + thumb so rendering never falls back to the
      native widget, which a dark OS/GTK theme can render invisible */
   input[type="range"]::-webkit-slider-runnable-track {
-    height: 3px; background: var(--rule); border-radius: 2px;
+    height: 3px; background: var(--border-input); border-radius: 2px;
   }
   input[type="range"]::-moz-range-track {
-    height: 3px; background: var(--rule); border-radius: 2px;
+    height: 3px; background: var(--border-input); border-radius: 2px;
   }
   input[type="range"]::-webkit-slider-thumb {
     -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
@@ -183,7 +179,7 @@
 
   /* ---------- result panel ---------- */
   .result {
-    position: sticky; top: 28px;
+    position: sticky; top: 20px;
     background: var(--surface);
     border: 1px solid var(--rule);
     border-radius: 20px;
@@ -206,41 +202,28 @@
     overflow-wrap: anywhere;
     max-width: 100%;
   }
-  .principal .currency {
-    color: var(--text-dim); font-weight: 500;
-    margin-right: 6px;
-  }
   .principal-sub {
-    font-size: 12px; color: var(--text-dim); letter-spacing: 0;
-    margin-bottom: 28px;
+    font-size: 14px; color: var(--text-dim); letter-spacing: 0;
+    margin-bottom: 12px;
   }
 
-  .voo {
-    border-top: 1px solid var(--rule);
-    padding-top: 22px; margin-top: 22px;
-  }
   .voo-num {
     font-weight: 500;
-    font-size: 34px; line-height: 1; color: var(--text);
+    font-size: 20px; line-height: 1.25; color: var(--text); overflow-wrap: anywhere;
     letter-spacing: -0.02em;
   }
 
   .placeholder {
     color: var(--text-dim); text-align: center;
-    padding: 40px 0; font-size: 14px;
+    padding: 12px 0; font-size: 14px;
   }
 
   /* footnotes */
   .notes {
-    margin-top: 48px; padding-top: 28px; border-top: 1px solid var(--rule);
+    margin-top: 20px; padding-top: 28px; border-top: 1px solid var(--rule);
     font-size: 13px; color: var(--text-dim); max-width: 64ch;
   }
   .notes p { margin: 0 0 10px; }
-  .notes .label {
-    font-weight: 700; font-size: 11px;
-    letter-spacing: .12em; text-transform: uppercase; color: var(--text);
-    display: block; margin-bottom: 6px;
-  }
 
   /* error */
   .err {
@@ -267,404 +250,474 @@
       transition-duration: .001ms !important;
     }
   }
+
+  label, input, aside, form { min-width: 0; }
+  .range-row input[type=number] { text-align: right; }
+  .minor { font-size: 13px; color: var(--text-dim); margin: 0; line-height: 1.55; }
+  .breakdown { margin: 20px 0 0; padding: 12px; background: var(--bg); font-size: 14px; }
+  .reroll { font: inherit; font-size: 14px; width: 100%; background: transparent;
+    padding: 11px; border: 1px solid var(--border-input); color: var(--text);
+    border-radius: 16px; margin-top: 10px; cursor: pointer; }
+  .reroll:disabled { opacity: .55; }
+  .metrics { margin: 22px 0; font-size: 14px; }
+  .metrics > div { border-top: 1px solid var(--rule); padding: 10px 0; }
+  .metrics dt { color: var(--text-dim); }
+  .metrics dd { font-weight: 600; font-variant-numeric: tabular-nums; margin: 4px 0 0; }
+
+  .result { overflow-wrap: anywhere; }
+  .result p + p { margin-top: 8px; }
+  @media (max-height: 800px), (max-width: 880px) { .result { position: static; } }
+  @media (max-width: 540px) {
+    .wrap { padding: 28px 16px 44px; }
+    h1 { font-size: 38px; }
+    .card, .result { padding: 20px; }
+    .mast { margin-bottom: 22px; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
-
-  <!-- ============== MASTHEAD ============== -->
   <header class="mast">
-    <div class="eyebrow"><span class="dot"></span>Monte Carlo Decumulation Model</div>
-    <h1>How many <em>VOO</em> shares to walk away from the desk?</h1>
-    <p class="deck">A probabilistic model of the principal you need at retirement so your portfolio survives the years ahead. Plug in the numbers; the math handles the rest.</p>
+    <div class="eyebrow"><span class="dot"></span>Monte Carlo retirement calculator</div>
+    <h1>How much to <em>retire today</em>?</h1>
+    <p class="deck">Estimate the starting portfolio for a fixed number of annual withdrawals.
+      Enter today’s US dollars. The first withdrawal happens now.</p>
   </header>
-
-  <!-- ============== MAIN GRID ============== -->
   <main class="grid">
-
-    <!-- ===== LEFT: INPUTS ===== -->
-    <section>
-
-      <div class="card">
-        <h2 class="card-title">Spending &amp; Horizon</h2>
+    <form id="calculator">
+      <section class="card">
+        <h2 class="card-title">Spending &amp; horizon</h2>
         <div class="row">
           <label>
-            <span class="lbl">Net monthly spending, today's purchasing power, after-tax ($)</span>
-            <input type="number" id="monthly_target" value="5000" min="0" max="100000" step="100">
+            <span class="lbl">Net monthly spending excluding health premiums ($)</span>
+            <input type="number" id="monthly_target" required value="5000" min="0" max="100000" step="0.01">
           </label>
           <div class="row two">
             <label>
-              <span class="lbl">Retirement age</span>
-              <input type="number" id="retire_age" value="40" min="19" max="105" step="1">
+              <span class="lbl">Your age at retirement today</span>
+              <input type="number" id="retire_age" required value="40" min="19" max="104" step="1">
             </label>
             <label>
-              <span class="lbl">Life expectancy</span>
-              <input type="number" id="death_age" value="90" min="20" max="105" step="1">
+              <span class="lbl">End age (exclusive)</span>
+              <input type="number" id="death_age" required value="90" min="20" max="105" step="1">
             </label>
           </div>
+          <p class="minor">Ages 40 to 90 fund 50 withdrawals at ages 40 through 89. The model starts at retirement and assumes a fixed horizon.</p>
         </div>
-      </div>
-
-      <div class="card">
-        <h2 class="card-title">Markets &amp; Inflation</h2>
+      </section>
+      <section class="card">
+        <h2 class="card-title">Markets &amp; inflation</h2>
         <div class="row two">
           <label>
-            <span class="lbl">Mean annual return (arithmetic)</span>
-            <input type="number" id="nom_return" value="0.1033" min="0" max="1" step="0.001">
+            <span class="lbl">Arithmetic annual return (%)</span>
+            <input type="number" id="nom_return" required value="10.33" min="0" max="100" step="0.01">
           </label>
           <label>
-            <span class="lbl">Annual return SD</span>
-            <input type="number" id="return_sd" value="0.152" min="0" max="1" step="0.001">
+            <span class="lbl">Annual return SD (%)</span>
+            <input type="number" id="return_sd" required value="15.20" min="0" max="30" step="0.01">
           </label>
           <label>
-            <span class="lbl">Mean CPI inflation</span>
-            <input type="number" id="cpi" value="0.025" min="0" max="1" step="0.001">
+            <span class="lbl">Mean annual CPI inflation (%)</span>
+            <input type="number" id="cpi" required value="2.50" min="0" max="20" step="0.01">
           </label>
           <label>
-            <span class="lbl">CPI SD</span>
-            <input type="number" id="cpi_sd" value="0.010" min="0" max="1" step="0.001">
+            <span class="lbl">Annual CPI inflation SD (%)</span>
+            <input type="number" id="cpi_sd" required value="1.00" min="0" max="10" step="0.01">
           </label>
         </div>
-        <div class="row" style="margin-top:14px">
-          <label>
-            <span class="lbl">Current VOO share price ($)</span>
-            <input type="number" id="voo_price" value="663" min="0.01" max="100000" step="0.01">
-          </label>
-        </div>
-      </div>
-
-      <div class="card">
-        <h2 class="card-title">Health Insurance</h2>
+        <p class="minor" style="margin-top:14px">Enter 10.33 for 10.33%. SD means standard deviation. Higher return volatility can substantially increase the estimate.</p>
+      </section>
+      <section class="card">
+        <h2 class="card-title">Health insurance</h2>
         <div class="row two">
           <label>
-            <span class="lbl">Premium inflation (annual)</span>
-            <input type="number" id="health_cpi" value="0.050" min="0" max="0.20" step="0.001">
+            <span class="lbl">Annual premium ($)</span>
+            <input type="number" id="annual_health_prem" required value="6000" min="0" max="100000" step="0.01">
           </label>
           <label>
-            <span class="lbl">Annual premium ($, today)</span>
-            <input type="number" id="annual_health_prem" value="6000" min="0" max="100000" step="100">
+            <span class="lbl">Annual premium growth (%)</span>
+            <input type="number" id="health_cpi" required value="5.00" min="0" max="20" step="0.01">
           </label>
         </div>
-      </div>
-
-      <div class="card">
-        <h2 class="card-title">Simulation Settings</h2>
+      </section>
+      <section class="card">
+        <h2 class="card-title">Simulation settings</h2>
         <div class="row">
-          <label>
-            <span class="lbl">Effective tax rate on withdrawals</span>
+          <div>
+            <label class="lbl" for="tax_rate_value" id="tax_label">Effective withdrawal tax (%)</label>
             <div class="range-row">
-              <input type="range" id="tax_rate" value="0" min="0" max="0.6" step="0.005">
-              <span class="range-val" id="tax_rate_v">0.0%</span>
+              <input type="range" id="tax_rate" aria-labelledby="tax_label" min="0" max="60" value="0" step="0.5">
+              <input type="number" id="tax_rate_value" required min="0" max="60" value="0" step="0.5">
             </div>
-          </label>
-          <label>
-            <span class="lbl">Success probability target</span>
+          </div>
+          <div>
+            <label class="lbl" for="target_value" id="target_label">Success target (%)</label>
             <div class="range-row">
-              <input type="range" id="target" value="0.95" min="0.68" max="0.995" step="0.005">
-              <span class="range-val" id="target_v">95.0%</span>
+              <input type="range" id="target" aria-labelledby="target_label" min="68" max="99.5" value="95" step="0.5">
+              <input type="number" id="target_value" required min="68" max="99.5" value="95" step="0.5">
             </div>
-          </label>
+          </div>
+          <div class="row two">
+            <label>
+              <span class="lbl">VOO price today ($ per share)</span>
+              <input type="number" id="voo_price" required value="663" min="0.01" max="100000" step="0.01">
+            </label>
+            <label>
+              <span class="lbl">Simulation seed</span>
+              <input type="number" id="seed" required value="20261213" min="0" max="2147483647" step="1">
+            </label>
+          </div>
+          <p class="minor">The share price is an editable example. Only the share equivalent uses it. Reuse a seed to compare scenarios on the same draws.</p>
         </div>
-        <button class="calc-btn" id="run">Calculate</button>
-      </div>
-
-      <div class="notes">
-        <span class="label">Conventions</span>
-        <p>Spending is entered in today's purchasing power, after tax. The model inflates it through retirement using a stationary AR(1) CPI process. The health-insurance premium is grossed up for tax (assumed paid from taxable withdrawals).</p>
-        <span class="label" style="margin-top:14px">Disclaimer</span>
-        <p>Educational model only. Not investment advice. Estimates are stochastic and non-guaranteed; market returns, inflation, taxes, fees, and health costs all vary in reality.</p>
-      </div>
-
-    </section>
-
-    <!-- ===== RIGHT: RESULT ===== -->
+        <p class="breakdown" id="budget"></p>
+        <button type="submit" class="calc-btn" id="run">Calculate</button>
+        <button type="button" class="reroll" id="redraw">Run with a new seed</button>
+      </section>
+    </form>
     <aside>
-      <div class="result" id="result" aria-live="polite">
-        <div class="placeholder">
-          Enter your numbers, then press Calculate.
+      <div class="result">
+        <div id="result" aria-live="polite" aria-atomic="true">
+          <div class="placeholder">Enter your assumptions, then press Calculate.</div>
+        </div>
+        <div class="notes">
+          <p><strong>Model assumptions</strong></p>
+          <p>Independent annual returns and persistent inflation. The annual premium grows at a fixed rate. Tax applies to spending and insurance. No other income, accumulation or bequest is assumed.</p>
+          <p>Estimates depend on the chosen scenario. Monte Carlo intervals measure sampling error only. They exclude uncertainty about future market conditions.</p>
         </div>
       </div>
     </aside>
-
   </main>
 </div>
 
-<script>
-/* ============================================================
-   CORE MATH: Monte Carlo decumulation, all in pure JS / typed arrays.
-   Same logic as the R reference implementation.
-
-   PERFORMANCE NOTES
-   - Returns and CPI matrices are pre-generated ONCE per Calculate
-     and reused across all bisection calls (Common Random Numbers).
-     This keeps the bisection monotone, so we converge in O(log)
-     iterations, and each iteration only re-walks the path matrix.
-   - Float64Array everywhere; flat row-major indexing (i*yrs + t).
-   - Box-Muller is inlined; antithetic pairs halve MC noise.
-   - 10,000 sims × 50 yrs × ~25 bisection iterations
-     ≈ 12M FMA-style ops; runs in <300ms on commodity hardware.
-   ============================================================ */
-
+<script id="engine">
+// Numerical core. Internal rates are fractions. UI controls use percentage points.
 const SIMS = 10000;
-const PHI  = 0.6;  // CPI AR(1) persistence; ECB WP No. 370 cites ~0.58-0.59
+const PHI = 0.6;
+const STEP = 1000;
+const MAX_PRINCIPAL = 1e12;
+const MAX_SEED = 2147483647;
+const MODEL = '2.0.0';
 
-// ---- PRNG (mulberry32) ----
-// Each run reseeds randomly, so results vary by Monte Carlo noise between
-// runs; tests pass an explicit seed for reproducibility.
-let rngState = 0;
-function rand() {
-  rngState = (rngState + 0x6D2B79F5) | 0;
-  let t = Math.imul(rngState ^ (rngState >>> 15), 1 | rngState);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-}
-
-// ---- inline Box-Muller pair generator ----
-// Returns one N(0,1); a cached second draw is returned next call.
-let bmCache = null;
-function nrand() {
-  if (bmCache !== null) { const v = bmCache; bmCache = null; return v; }
-  let u1, u2;
-  do { u1 = rand(); } while (u1 === 0);
-  u2 = rand();
-  const mag = Math.sqrt(-2 * Math.log(u1));
-  bmCache = mag * Math.sin(2 * Math.PI * u2);
-  return mag * Math.cos(2 * Math.PI * u2);
-}
-
-function buildScenarios(yrs, mu, sigma, cpiMu, cpiSd) {
-  // Returns: antithetic pairs of N(mu, sigma^2), floored at -95%
-  const N = SIMS, half = N >> 1;
-  const rets = new Float64Array(N * yrs);
-  for (let t = 0; t < yrs; t++) {
-    for (let i = 0; i < half; i++) {
-      const z = nrand();
-      let r1 = mu + sigma * z;
-      let r2 = mu - sigma * z;
-      if (r1 < -0.95) r1 = -0.95;
-      if (r2 < -0.95) r2 = -0.95;
-      rets[i * yrs + t]            = r1;
-      rets[(i + half) * yrs + t]   = r2;
-    }
+function checked(value, label, min, max, step) {
+  if (!Number.isFinite(value) || value < min || value > max ||
+      (step === 1 ? !Number.isInteger(value) :
+       Math.abs(value / step - Math.round(value / step)) > 1e-7)) {
+    throw new Error(label + ' is missing or outside its supported range or increment.');
   }
-
-  // CPI: AR(1) with stationary init, then cumulative price index
-  // via log-space cumsum for numerical stability.
-  const sigmaEps = cpiSd * Math.sqrt(Math.max(1e-12, 1 - PHI * PHI));
-  const cpiIdx = new Float64Array(N * yrs);
-  for (let i = 0; i < N; i++) {
-    let pi = cpiMu + cpiSd * nrand();   // year-1 stationary draw
-    if (pi < -0.5) pi = -0.5;
-    let log_idx = Math.log1p(pi);
-    cpiIdx[i * yrs] = Math.exp(log_idx);
-    for (let t = 1; t < yrs; t++) {
-      pi = cpiMu * (1 - PHI) + PHI * pi + sigmaEps * nrand();
-      if (pi < -0.5) pi = -0.5;
-      log_idx += Math.log1p(pi);
-      cpiIdx[i * yrs + t] = Math.exp(log_idx);
-    }
-  }
-  return { rets, cpiIdx };
+  return value;
 }
-
-function buildWithdrawals(yrs, monthlyTarget, taxRate, healthPremium, healthCpi, cpiIdx) {
-  // wd[i*yrs + t] = annual gross withdrawal for path i, year t
-  const N = SIMS;
-  const grossGen = (12 * monthlyTarget) / (1 - taxRate);
-  const grossHi  = healthPremium / (1 - taxRate);
-  const wd = new Float64Array(N * yrs);
-  // health factor is deterministic, precompute
-  const hf = new Float64Array(yrs);
-  hf[0] = 1;
-  for (let t = 1; t < yrs; t++) hf[t] = hf[t-1] * (1 + healthCpi);
-  for (let i = 0; i < N; i++) {
-    for (let t = 0; t < yrs; t++) {
-      const withdrawalCpi = t === 0 ? 1 : cpiIdx[i * yrs + t - 1];
-      wd[i * yrs + t] = grossGen * withdrawalCpi + grossHi * hf[t];
-    }
-  }
-  return wd;
-}
-
-function successRate(P, yrs, rets, wd) {
-  let nSurvived = 0;
-  for (let i = 0; i < SIMS; i++) {
-    let bal = P;
-    let alive = true;
-    const base = i * yrs;
-    for (let t = 0; t < yrs; t++) {
-      bal -= wd[base + t];
-      if (bal < 0) { alive = false; break; }
-      bal *= 1 + rets[base + t];
-    }
-    if (alive) nSurvived++;
-  }
-  return nSurvived / SIMS;
-}
-
-// ============================================================
-//  MAIN ENTRY
-// ============================================================
 function validateInputs(p) {
-  for (const v of Object.values(p))
-    if (!Number.isFinite(v))
-      throw new Error("All inputs must be filled in with valid numbers.");
-  if (p.monthlyTarget < 0 || p.returnSd < 0 || p.cpiSd < 0 ||
-      p.healthCpi < 0 || p.healthPremium < 0)
-    throw new Error("Negative inputs not allowed.");
-  if (p.vooPrice <= 0) throw new Error("VOO share price must be positive.");
-  if (p.deathAge <= p.retireAge)
-    throw new Error("Life expectancy must exceed retirement age.");
-  if (p.taxRate < 0 || p.taxRate >= 1) throw new Error("Invalid tax rate.");
-  if (p.target <= 0 || p.target >= 1)
-    throw new Error("Invalid success probability target.");
+  checked(p.monthlyTarget, 'Monthly spending', 0, 100000, .01);
+  checked(p.healthPremium, 'Annual premium', 0, 100000, .01);
+  checked(p.retireAge, 'Retirement age', 19, 104, 1);
+  checked(p.deathAge, 'End age', 20, 105, 1);
+  if (p.deathAge <= p.retireAge) throw new Error('End age must exceed retirement age.');
+  checked(p.nomReturn, 'Mean return', 0, 1, .0001);
+  checked(p.returnSd, 'Return SD', 0, .30, .0001);
+  checked(p.cpi, 'Mean inflation', 0, .20, .0001);
+  checked(p.cpiSd, 'Inflation SD', 0, .10, .0001);
+  checked(p.healthCpi, 'Premium growth', 0, .20, .0001);
+  checked(p.taxRate, 'Withdrawal tax', 0, .60, .005);
+  checked(p.target, 'Success target', .68, .995, .005);
+}
+function checkPrice(price) {
+  return checked(price, 'Share price', .01, 100000, .01);
 }
 
-// Wilson 95% score interval for the Monte Carlo success estimate
-function wilsonCI(pHat, n) {
-  const z = 1.96, z2 = z * z;
-  const denom = 1 + z2 / n;
-  const center = (pHat + z2 / (2 * n)) / denom;
-  const half = (z * Math.sqrt(pHat * (1 - pHat) / n + z2 / (4 * n * n))) / denom;
-  return [Math.max(0, center - half), Math.min(1, center + half)];
-}
-
-function requiredPrincipal(p, seed) {
-  validateInputs(p);
-  const yrs = (p.deathAge - p.retireAge) | 0;
-
-  // Zero need shortcut: bisection floor would otherwise return $1000
-  // because of the precision step. Handle exactly.
-  const grossNeed = (12 * p.monthlyTarget) / (1 - p.taxRate)
-                  + p.healthPremium / (1 - p.taxRate);
-  if (grossNeed === 0) return { principal: 0, yrs, grossNeed: 0, pHat: 1, ci: [1, 1] };
-
-  rngState = (seed ?? Math.random() * 0x100000000) | 0;
-  bmCache  = null;
-
-  const { rets, cpiIdx } = buildScenarios(
-    yrs, p.nomReturn, p.returnSd, p.cpi, p.cpiSd
-  );
-  const wd = buildWithdrawals(
-    yrs, p.monthlyTarget, p.taxRate, p.healthPremium, p.healthCpi, cpiIdx
-  );
-
-  // Initial bracket: 25× annual gross need (inverse 4% rule).
-  let lo = 0, hi = Math.max(1, grossNeed * 25);
-  let tries = 30;
-  while (successRate(hi, yrs, rets, wd) < p.target) {
-    if (--tries === 0)
-      throw new Error("Success target is unattainable under these assumptions; lower the target or revisit the return and inflation inputs.");
-    lo = hi;  // a failing hi is a valid lower bound (success is monotone in P)
-    hi *= 2;
+// One local Mulberry32 stream per run. The two batches consume disjoint draws.
+// Box-Muller uses a strictly positive first uniform variate.
+function normalGenerator(seed) {
+  let state = checked(seed, 'Seed', 0, MAX_SEED, 1);
+  let saved;
+  function uniform() {
+    state = (state + 0x6D2B79F5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }
-  // Bisect to $1000 precision
-  while ((hi - lo) > 1000) {
-    const mid = (hi + lo) / 2;
-    if (successRate(mid, yrs, rets, wd) >= p.target) hi = mid;
-    else lo = mid;
-  }
-  const principal = Math.ceil(hi / 1000) * 1000;
-  const pHat = successRate(principal, yrs, rets, wd);
-  return { principal, yrs, grossNeed, pHat, ci: wilsonCI(pHat, SIMS) };
-}
-
-// ============================================================
-//  RENDERING: tests/test.mjs splits the script at this banner;
-//  keep all simulation math above it.
-// ============================================================
-const $ = (id) => document.getElementById(id);
-const fmtInt  = (x) => Math.round(x).toLocaleString("en-US");
-const fmt2    = (x) => x.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtPct1 = (x) => (x * 100).toFixed(1);
-
-function readInputs() {
-  return {
-    monthlyTarget: +$("monthly_target").value,
-    retireAge:     +$("retire_age").value,
-    deathAge:      +$("death_age").value,
-    nomReturn:     +$("nom_return").value,
-    returnSd:      +$("return_sd").value,
-    cpi:           +$("cpi").value,
-    cpiSd:         +$("cpi_sd").value,
-    healthCpi:     +$("health_cpi").value,
-    healthPremium: +$("annual_health_prem").value,
-    taxRate:       +$("tax_rate").value,
-    target:        +$("target").value,
-    vooPrice:      +$("voo_price").value
+  return () => {
+    if (saved !== undefined) {
+      const z = saved;
+      saved = undefined;
+      return z;
+    }
+    const mag = Math.sqrt(-2 * Math.log(1 - uniform()));
+    const angle = 2 * Math.PI * uniform();
+    saved = mag * Math.sin(angle);
+    return mag * Math.cos(angle);
   };
 }
 
-function render(res, p) {
-  const shares = res.principal / p.vooPrice;
-  const swr = res.principal > 0
-    ? ` · implied SWR ${(100 * res.grossNeed / res.principal).toFixed(2)}%`
-    : "";
-  $("result").innerHTML = `
-    <div class="reveal">
-      <div class="result-tag">Required Principal at Retirement</div>
-      <div class="principal"><span class="currency">$</span>${fmtInt(res.principal)}</div>
-      <div class="principal-sub">at age ${p.retireAge} · ${res.yrs} years horizon<br>
-        success ${fmtPct1(res.pHat)}% (95% CI ${fmtPct1(res.ci[0])}-${fmtPct1(res.ci[1])}%)${swr}</div>
-
-      <div class="voo">
-        <div class="result-tag">VOO Equivalent</div>
-        <div style="margin-top:8px">
-          <span class="voo-num">${fmtInt(shares)}</span>
-          <span style="font-size:13px;color:var(--text-dim);margin-left:10px">shares @ $${fmt2(p.vooPrice)}</span>
-        </div>
-      </div>
-    </div>`;
+// A path needs one immediate payment and only T-1 market/inflation updates.
+// Carry each spending component in discounted retirement-date dollars.
+function pathCost(general, premium, healthCpi, returns, inflation) {
+  let cost = general + premium;
+  for (let t = 0; t < returns.length; t++) {
+    general *= (1 + inflation[t]) / (1 + returns[t]);
+    premium *= (1 + healthCpi) / (1 + returns[t]);
+    cost += general + premium;
+  }
+  if (!Number.isFinite(cost) || cost < 0) throw new Error('Calculation exceeded numerical limits.');
+  return cost;
 }
 
-function runCalc() {
-  const btn = $("run");
-  btn.disabled = true;
-  btn.textContent = "Running 10,000 paths…";
-  // brief delay so the UI repaints the disabled state before the blocking compute
+function simulateCosts(p, normal, n) {
+  const periods = p.deathAge - p.retireAge - 1;
+  const returns = new Float64Array(periods);
+  const inflation = new Float64Array(periods);
+  const costs = new Float64Array(n);
+  const innovation = p.cpiSd * Math.sqrt(1 - PHI * PHI);
+  const general = 12 * p.monthlyTarget / (1 - p.taxRate);
+  const premium = p.healthPremium / (1 - p.taxRate);
+  for (let i = 0; i < n; i++) {
+    for (let t = 0; t < periods; t++) {
+      returns[t] = Math.max(-.95, p.nomReturn + p.returnSd * normal());
+      const pi = t === 0 ? p.cpi + p.cpiSd * normal()
+        : (1 - PHI) * p.cpi + PHI * inflation[t - 1] + innovation * normal();
+      inflation[t] = Math.max(-.50, pi);
+    }
+    costs[i] = pathCost(general, premium, p.healthCpi, returns, inflation);
+  }
+  return costs;
+}
+
+// Central nonparametric interval for a population quantile. Build the binomial
+// PMF relative to its mode, avoiding underflow at n=10,000 and high targets.
+// Return ONE-based order-statistic ranks. R uses qbinom for the same calculation.
+function quantileRanks(n, p) {
+  const mass = new Float64Array(n + 1);
+  const mode = Math.floor((n + 1) * p);
+  mass[mode] = 1;
+  for (let k = mode; k > 0; k--)
+    mass[k - 1] = mass[k] * k * (1 - p) / ((n - k + 1) * p);
+  for (let k = mode; k < n; k++)
+    mass[k + 1] = mass[k] * (n - k) * p / ((k + 1) * (1 - p));
+  const total = mass.reduce((a, b) => a + b, 0);
+  function inverse(q) {
+    let sum = 0;
+    for (let k = 0; k <= n; k++) {
+      sum += mass[k];
+      if (sum >= q * total) return k;
+    }
+    return n;
+  }
+  const ranks = [inverse(.025), inverse(.975) + 1];
+  if (ranks[0] < 1 || ranks[1] > n) throw new Error('Too few paths for this interval.');
+  return ranks;
+}
+
+// Tolerate only sub-cent roundoff at grid boundaries.
+function covered(cost, amount) {
+  return cost <= amount + Math.min(.0001, 128 * Number.EPSILON * Math.abs(amount));
+}
+function gridCeiling(cost) {
+  if (!Number.isFinite(cost) || cost < 0 || cost > MAX_PRINCIPAL)
+    throw new Error('The estimate or its interval exceeds the supported $1 trillion range.');
+  const lower = Math.floor(cost / STEP) * STEP;
+  return covered(cost, lower) ? lower : lower + STEP;
+}
+function successRate(costs, amount) {
+  let count = 0;
+  for (const cost of costs) if (covered(cost, amount)) count++;
+  return count / costs.length;
+}
+function fitCosts(costs, target) {
+  const n = costs.length;
+  const bps = Math.round(target * 10000);
+  const k = Math.ceil(bps * n / 10000);
+  costs.sort((a, b) => a - b);
+  const principal = gridCeiling(costs[k - 1]);
+  const fitRate = successRate(costs, principal);
+  if (fitRate < bps / 10000 || (principal > 0 && successRate(costs, principal - STEP) >= bps / 10000))
+    throw new Error('Could not verify the minimum supported balance.');
+  const amountCI = quantileRanks(n, bps / 10000).map(rank => gridCeiling(costs[rank - 1]));
+  return {principal, fitRate, amountCI};
+}
+
+function wilsonCI(p, n) {
+  const z = 1.959963984540054;
+  const denom = 1 + z * z / n;
+  const center = (p + z * z / (2 * n)) / denom;
+  const half = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / denom;
+  return [Math.max(0, center - half), Math.min(1, center + half)];
+}
+
+function requiredPrincipal(p, seed = 20261213) {
+  validateInputs(p);
+  if ('vooPrice' in p) checkPrice(p.vooPrice);
+  const normal = normalGenerator(seed);
+  const yrs = p.deathAge - p.retireAge;
+  const grossNeed = (12 * p.monthlyTarget + p.healthPremium) / (1 - p.taxRate);
+  const exact = yrs === 1 || grossNeed === 0 ||
+    (p.returnSd === 0 && (p.cpiSd === 0 || p.monthlyTarget === 0));
+  const base = {yrs, grossNeed, seed, exact};
+  if (exact) {
+    const principal = gridCeiling(simulateCosts(p, () => 0, 1)[0]);
+    return {...base, principal, fitRate: 1, pHat: 1, ci: [1, 1], amountCI: [principal, principal]};
+  }
+  const fit = fitCosts(simulateCosts(p, normal, SIMS), p.target);
+  // Freeze the estimate. No retries or adjustments based on the independent check.
+  const pHat = successRate(simulateCosts(p, normal, SIMS), fit.principal);
+  return {...base, ...fit, pHat, ci: wilsonCI(pHat, SIMS)};
+}
+</script>
+<script>
+const $ = id => document.getElementById(id);
+const form = $('calculator');
+const value = id => $(id).valueAsNumber;
+const rate = id => Math.round(value(id) * 100) / 10000;
+const usd = (x, digits = 0) => x.toLocaleString('en-US', {
+  style: 'currency', currency: 'USD', minimumFractionDigits: digits, maximumFractionDigits: digits
+});
+const pct = (x, digits = 2) => (x * 100).toFixed(digits) + '%';
+const number = x => x.toLocaleString('en-US');
+let lastRun = null;
+
+function readInputs() {
+  return {
+    monthlyTarget: value('monthly_target'), retireAge: value('retire_age'), deathAge: value('death_age'),
+    nomReturn: rate('nom_return'), returnSd: rate('return_sd'), cpi: rate('cpi'), cpiSd: rate('cpi_sd'),
+    healthPremium: value('annual_health_prem'), healthCpi: rate('health_cpi'),
+    taxRate: rate('tax_rate_value'), target: rate('target_value')
+  };
+}
+
+for (const id of ['tax_rate', 'target']) {
+  const slider = $(id), input = $(id + '_value');
+  function sync() {
+    slider.setAttribute('aria-valuetext', slider.value + '%');
+  }
+  // Keep the existing drag behavior. The number field supports clicks and typing.
+  slider.addEventListener('pointerdown', e => {
+    const r = slider.getBoundingClientRect();
+    const frac = (+slider.value - +slider.min) / (+slider.max - +slider.min);
+    if (Math.abs(e.clientX - r.left - 8 - frac * (r.width - 16)) > 8) e.preventDefault();
+  });
+  slider.addEventListener('input', () => { input.value = slider.value; sync(); });
+  input.addEventListener('input', () => {
+    if (input.validity.valid) { slider.value = input.value; sync(); }
+  });
+  sync();
+}
+
+function updateBudget() {
+  const fields = ['monthly_target', 'annual_health_prem', 'tax_rate_value'];
+  if (!fields.every(id => $(id).validity.valid)) {
+    $('budget').textContent = 'Enter valid costs and tax to preview the first withdrawal.';
+    return;
+  }
+  const spending = 12 * value('monthly_target');
+  const premium = value('annual_health_prem');
+  const total = (spending + premium) / (1 - rate('tax_rate_value'));
+  $('budget').textContent = 'First withdrawal ' + usd(total, 2) + ' · ' + usd(spending, 2) +
+    ' spending + ' + usd(premium, 2) + ' insurance + ' + usd(Math.max(0, total - spending - premium), 2) + ' tax';
+}
+
+function message(text, error = false) {
+  const item = document.createElement('div');
+  item.className = error ? 'err' : 'placeholder';
+  if (error) item.setAttribute('role', 'alert');
+  item.textContent = text;
+  $('result').replaceChildren(item);
+}
+function reprice() {
+  const price = checkPrice(value('voo_price'));
+  const shares = lastRun.res.principal / price;
+  $('quote').textContent = '≈ ' + shares.toLocaleString('en-US', {
+    minimumFractionDigits: 2, maximumFractionDigits: 2
+  }) + ' VOO shares at ' + usd(price, 2) + ' each';
+}
+function render() {
+  const {p, res} = lastRun;
+  const amount = res.principal;
+  const dollars = res.amountCI.map(x => usd(x)).join(' – ');
+  const probability = pct(res.pHat) + ' (95% Wilson interval ' + res.ci.map(x => pct(x)).join(' – ') + ')';
+  const horizon = res.yrs === 1 ? '1 annual withdrawal · age ' + p.retireAge
+    : res.yrs + ' annual withdrawals · ages ' + p.retireAge + '–' + (p.deathAge - 1);
+  const rows = [
+    ['First gross withdrawal', usd(res.grossNeed, 2)],
+    ['Initial gross withdrawal rate', amount ? pct(res.grossNeed / amount) : 'No withdrawals'],
+    ['Selected success target', pct(p.target, 1)]
+  ];
+  if (res.exact) {
+    rows.push(['Funding under these fixed cash flows', '100% · deterministic']);
+  } else {
+    rows.push(['95% Monte Carlo interval for the balance', dollars],
+      ['Survival on the 10,000 fitting paths', pct(res.fitRate)],
+      ['Independent check on 10,000 new paths', probability]);
+  }
+  // The template interpolates only fixed labels and validated, formatted numbers.
+  $('result').innerHTML = `
+    <div class="reveal">
+      <div class="result-tag">Estimated balance at retirement today</div>
+      <div class="principal">${usd(amount)}</div>
+      <div class="principal-sub">${horizon}</div>
+      <dl class="metrics">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+      ${!res.exact && res.pHat < p.target ? '<p class="minor">The independent check fell below the selected target. The balance has been left unchanged.</p>' : ''}
+      <p class="voo-num" id="quote"></p>
+      <p class="minor">Model ${MODEL} · JavaScript · seed ${res.seed} · rounded up to $1,000</p>
+    </div>`;
+  reprice();
+}
+function updateAges() {
+  $('death_age').setCustomValidity(value('death_age') <= value('retire_age')
+    ? 'End age must exceed retirement age.' : '');
+}
+form.addEventListener('input', event => {
+  updateAges();
+  updateBudget();
+  if (event.target.id === 'voo_price' && lastRun) {
+    if (!event.target.validity.valid) message('Enter a valid share price to restore the result.', true);
+    else if ($('quote')) reprice();
+    else render();
+    return;
+  }
+  if (lastRun) {
+    lastRun = null;
+    message('Assumptions changed. Calculate again to update the estimate.');
+  }
+});
+form.addEventListener('invalid', e => {
+  if (e.target.id !== 'voo_price') lastRun = null;
+  message(e.target.validationMessage, true);
+}, true);
+
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  if ($('run').disabled) return;
+  updateAges();
+  if (!form.reportValidity()) return;
+  $('run').disabled = $('redraw').disabled = true;
+  $('run').textContent = 'Calculating…';
   setTimeout(() => {
     try {
+      if (!form.reportValidity()) return;
       const p = readInputs();
-      const t0 = performance.now();
-      const res = requiredPrincipal(p);
-      const dt = performance.now() - t0;
-      render(res, p);
-      btn.textContent = `Calculate · last run ${dt.toFixed(0)}ms`;
-    } catch (e) {
-      $("result").innerHTML = `<div class="err" role="alert">${e.message}</div>`;
-      btn.textContent = "Calculate";
+      checkPrice(value('voo_price'));
+      const seed = value('seed');
+      if (!lastRun || lastRun.res.seed !== seed || JSON.stringify(lastRun.p) !== JSON.stringify(p)) {
+        lastRun = {p, res: requiredPrincipal(p, seed)};
+      }
+      render();
+      if (window.matchMedia('(max-width: 880px), (max-height: 800px)').matches)
+        $('result').scrollIntoView({block: 'start'});
+    } catch (error) {
+      lastRun = null;
+      message(error.message, true);
     } finally {
-      btn.disabled = false;
+      $('run').disabled = $('redraw').disabled = false;
+      $('run').textContent = 'Calculate';
     }
   }, 16);
-}
-
-// ---- range value mirrors ----
-function bindRange(id, fmt) {
-  const el = $(id), v = $(id + "_v");
-  const upd = () => v.textContent = fmt(+el.value);
-  el.addEventListener("input", upd);
-  upd();
-}
-bindRange("tax_rate", x => fmtPct1(x) + "%");
-bindRange("target",   x => fmtPct1(x) + "%");
-
-// Drag-only sliders: a click on the track must not jump the value; only
-// grabbing the thumb (or arrow keys) changes it.
-document.querySelectorAll('input[type="range"]').forEach(el => {
-  el.addEventListener("pointerdown", e => {
-    const r = el.getBoundingClientRect(), thumb = 16;
-    const frac = (+el.value - +el.min) / (+el.max - +el.min);
-    const thumbX = r.left + thumb / 2 + frac * (r.width - thumb);
-    if (Math.abs(e.clientX - thumbX) > thumb / 2) e.preventDefault();
-  });
 });
-
-$("run").addEventListener("click", runCalc);
-// allow Enter on any number input to trigger
-document.querySelectorAll("input[type=number]").forEach(el => {
-  el.addEventListener("keydown", e => { if (e.key === "Enter") runCalc(); });
+$('redraw').addEventListener('click', () => {
+  const prior = value('seed');
+  const draw = crypto.getRandomValues(new Uint32Array(1))[0] & MAX_SEED;
+  $('seed').value = draw === prior ? (draw + 1) % (MAX_SEED + 1) : draw;
+  $('seed').dispatchEvent(new Event('input', {bubbles: true}));
+  form.requestSubmit();
 });
+updateBudget();
 </script>
 </body>
 </html>

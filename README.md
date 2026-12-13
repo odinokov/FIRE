@@ -1,256 +1,132 @@
-# Retirement Principal Calculator
+# Retirement principal calculator
 
-[![Live demo](https://img.shields.io/badge/live_demo-odinokov.github.io%2FFIRE-0a7f4f)](https://odinokov.github.io/FIRE)
-[![GitHub Pages](https://img.shields.io/github/deployments/odinokov/FIRE/github-pages?label=pages)](https://github.com/odinokov/FIRE/deployments)
-[![License: MIT](https://img.shields.io/github/license/odinokov/FIRE)](LICENSE)
-[![Last commit](https://img.shields.io/github/last-commit/odinokov/FIRE)](https://github.com/odinokov/FIRE/commits/main)
-![No dependencies](https://img.shields.io/badge/dependencies-none-lightgrey)
-![No build step](https://img.shields.io/badge/build_step-none-lightgrey)
+[Open the calculator](https://odinokov.github.io/FIRE/) · [Changelog](changelog.md) · [MIT license](LICENSE)
 
-A single-file Monte Carlo retirement calculator that answers one question:
+How much would you need invested **if you retired today**? FIRE estimates a starting balance in today's US dollars for a fixed number of annual withdrawals. The result depends strongly on the assumed distribution of returns.
 
-> Standing at retirement age, how much money do I need invested today so that, with at least probability `target`, my portfolio survives until I die?
+## Example
 
-There is no accumulation phase, no monthly-contribution planner, no advice. Just: enter your numbers, get one principal figure plus its equivalent in VOO shares.
+1. Enter monthly spending **excluding health insurance**. At $5,000 a month plus a $6,000 annual premium, the first withdrawal is $66,000 before any tax adjustment. At a 20% effective tax rate it is $82,500. Check the breakdown above Calculate.
+2. If your $5,000 monthly budget already includes $500 of insurance, enter $4,500 and a $6,000 annual premium. At zero tax that gives $60,000 for year one.
+3. Enter your age today and an **exclusive** end age. Ages 40 to 90 give 50 payments, starting now and ending at age 89. Ages 50 to 100 give the same result at the same seed. Age sets the horizon only.
+4. Enter annual rates in **percentage points**. Type `10.33` for 10.33%. Choose a success target, then press Calculate. Keep the seed fixed when comparing scenarios. Use **Run with a new seed** for a fresh sample.
 
-## Running it
+The model starts at the first withdrawal. It omits accumulation, inflation before retirement, mortality probabilities, contributions, pensions, other income and a terminal bequest. A path succeeds if every payment can be made, including when the last payment exhausts the balance.
 
-Use the hosted version at <https://odinokov.github.io/FIRE>, or double-click `index.html` to run it locally. It opens in your browser and runs entirely client-side. Nothing is uploaded; no API keys; no analytics; no external network requests; no build step. The math runs in pure JavaScript using typed arrays — 10,000 simulated retirements complete in roughly 150–300 ms on commodity hardware.
+## Inputs
 
-### R / Shiny version
+Both interfaces require a value in every field. Zero spending or a zero premium is valid. The bounds are software limits. The defaults define an illustrative scenario.
 
-`retirement_calculator.R` is the same model as a single-file Shiny app. It needs only the `shiny` package:
+| Input | Default | Supported range | Increment |
+|---|---:|---:|---:|
+| Monthly net spending excluding premiums | $5,000 | $0–100,000 | $0.01 |
+| Annual net health premium | $6,000 | $0–100,000 | $0.01 |
+| Retirement age today | 40 | 19–104 | 1 year |
+| End age, strictly later | 90 | 20–105 | 1 year |
+| Mean nominal simple return, arithmetic | 10.33% | 0–100% | 0.01 pp |
+| Return standard deviation (SD) | 15.20% | 0–30% | 0.01 pp |
+| Mean CPI inflation | 2.50% | 0–20% | 0.01 pp |
+| CPI inflation SD | 1.00% | 0–10% | 0.01 pp |
+| Annual premium growth | 5.00% | 0–20% | 0.01 pp |
+| Effective tax on all withdrawals | 0% | 0–60% | 0.5 pp |
+| Success target | 95% | 68–99.5% | 0.5 pp |
+| VOO share price today, editable example | $663 | $0.01–100,000 | $0.01 |
+| Simulation seed | 20261213 | 0–2,147,483,647 | 1 |
+
+CPI means consumer price index. The unit pp means percentage points. The price is a manual input. Editing it updates only the approximate fractional share equivalent. The quote has no effect on the portfolio model. Editing an assumption invalidates the previous estimate.
+
+## Reading the result
+
+- **Estimated balance** is the smallest multiple of $1,000 that funds at least the chosen fraction of 10,000 fitting paths. The calculator verifies that the previous grid point fails for every positive estimate.
+- **Initial gross withdrawal rate** equals the first withdrawal divided by that balance. It describes this scenario only.
+- **95% Monte Carlo interval for the balance** measures how precisely those paths locate the target quantile. Both limits are rounded up to the same dollar grid.
+- **Independent check** freezes the balance and evaluates 10,000 new paths. It reports the fraction funded and a 95% Wilson interval for that probability. An observed fraction below the target stays visible. The calculator never refits on these paths.
+
+Both intervals describe sampling error conditional on the model. They exclude uncertainty in the assumptions and future market structure. One payment, zero costs or fully deterministic cash flows use direct arithmetic without sampling intervals.
+
+At seed `20261213`, the default JavaScript run estimates **$2,318,000** (95% Monte Carlo interval $2,265,000–$2,364,000). It funds 95.01% of fitting paths and 95.38% of new paths. R estimates **$2,295,000** ($2,242,000–$2,341,000) and funds 95.46% of new paths. The engines use different random number generators. Record the model version, engine, seed and inputs to reproduce a result.
+
+## Sensitivity to assumptions
+
+Raising the annual return SD from 15.2% to 19.7% increases the estimated balance by **57.67%** in this scenario. At a fixed $2.28 million, the share of funded paths falls from 95.09% to 84.43%.
+
+Each row uses 2,000,000 independent JavaScript paths, a 50-year horizon, a 95% target and seed `20261213`. Only the named inputs change. Reusing the same shocks across rows makes comparisons less noisy. The amounts below show the continuous estimates and their 95% Monte Carlo intervals to the nearest dollar, before applying the app's $1,000 grid. The last column evaluates a prespecified balance.
+
+| Scenario | Required balance | 95% MC interval | Survival at $2.28M |
+|---|---:|---:|---:|
+| Defaults | $2,270,100 | $2,266,809–$2,273,419 | 95.09% |
+| Return SD 19.7% | $3,579,160 | $3,571,380–$3,586,555 | 84.43% |
+| Mean return 8% | $3,627,986 | $3,621,666–$3,634,392 | 79.12% |
+| Mean 8% and SD 19.7% | $6,278,800 | $6,262,211–$6,294,957 | 63.90% |
+| Premium growth 2.5% | $2,151,612 | $2,148,667–$2,154,794 | 96.09% |
+
+The larger sample explains why the first row differs from the default app run. Reproduce all five rows with `node tests/sensitivity.mjs --check`.
+
+## Model and estimation
+
+Let `M` be net monthly spending, `H` the annual premium, `h` its fixed annual growth rate and `τ` the effective withdrawal tax. At year `t`, beginning with year zero, the gross withdrawal is
+
+```text
+W(t) = [12 M × product(1 + inflation[j], j < t) + H × (1 + h)^t] / (1 − τ)
+```
+
+The empty product equals one. Each payment precedes that year's return. All gross returns are positive, so the minimum starting balance on each path is the sum of its discounted payments.
+
+```text
+C = sum(W(t) / product(1 + return[j], j < t), t = 0,…,T−1)
+```
+
+Only the first `T−1` returns and inflation rates matter. This also captures sequence risk. An early loss affects more subsequent payments than a late loss of the same size.
+
+- Annual nominal simple returns are independent normal draws floored at −95%. Enter an arithmetic mean after any modeled fees. The model omits volatility clustering, jumps and changing market regimes.
+- Annual inflation starts with a normal draw of mean `μ` and SD `s`. Subsequent values follow `(1−φ)μ + φ × previous inflation + s × sqrt(1−φ²) × Z`, with `φ = 0.6` and independent standard normal shocks `Z`. Inflation is floored at −50% before it enters the next step. Return and inflation shocks are independent. The specified means and SDs apply before clipping. Floors can change realized moments, especially at extreme settings.
+- The two batches use disjoint pseudo-random draws. JavaScript uses Mulberry32 and Box–Muller. R uses Mersenne Twister and inversion. R draws by year and JavaScript draws by path.
+- Sort the fitting costs. For target `p` and sample size `n`, take one-based rank `ceil(np)` using integer basis points, then round the cost up. Sub-cent tolerance absorbs floating-point noise at exact grid boundaries. The estimate and its interval have a $1 trillion reporting limit. A range error means the model exceeded its numerical support.
+- For the [order-statistic interval](https://pmc.ncbi.nlm.nih.gov/articles/PMC6294150/), use ranks `qbinom(0.025,n,p)` and `qbinom(0.975,n,p)+1`, where [qbinom](https://stat.ethz.ch/R-manual/R-devel/library/stats/html/Binomial.html) is the binomial quantile. At 95% and 10,000 paths the ranks are 9,457 and 9,543. Discrete ranks and ties can make coverage conservative. Only the fresh evaluation sample enters the [Wilson interval](https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm).
+
+## What the historical sources establish
+
+No historical series is downloaded or fitted by this model. The defaults and stress values are explicit scenario choices. In particular, the model does not infer a return distribution from VOO, which [Vanguard](https://investor.vanguard.com/tools-calculators/etf-fund-comparison-tool?Ticker=voo) launched in 2010.
+
+- The persistence estimates previously cited from [ECB Working Paper 370, page 15, note 6](https://www.ecb.europa.eu/pub/pdf/scpwps/ecbwp370.pdf#page=16) concern quarterly Greek wholesale prices. They cannot calibrate annual US CPI inflation. The coefficient 0.6 is an assumption.
+- [BLS research on US total premiums](https://www.bls.gov/opub/mlr/2024/article/measuring-total-premium-inflation-for-health-insurance-in-the-cpi.htm) and [Milliman's retiree medical costs](https://www.milliman.com/en/insight/retiree-health-cost-index-2025) cover different concepts. Neither establishes a constant 50-year personal premium growth rate.
+- For US 30-year historical windows, inflation-adjusted spending and 50% stocks, [Cooley, Hubbard and Walz (1998), Table 3](https://athenaconsulenza.it/wp-content/uploads/2025/05/Retirement-Savings-Choosing-a-withdrawal-rate-that-is-sustainable.pdf) report 95% and 76% success for 4% and 5% initial withdrawals, respectively (1926–1995, corporate bonds). [Pfau's update](https://retirementresearcher.com/safe-withdrawal-rates-for-retirement-and-the-trinity-study/) reports 100% and 68% (1926–2014, intermediate government bonds, beginning-of-year withdrawals). These historical fractions cannot be substituted for this simulator's 50-year probabilities.
+
+## Run locally and reproduce the checks
+
+Open `index.html` directly for an offline, browser-only calculation. It has no build step, external scripts, analytics or quote service. The hosted static page also calculates locally. Shiny sends inputs to its R process. With local Shiny this is your machine. With a hosted instance the operator's server receives the inputs.
 
 ```r
 install.packages("shiny")
 shiny::runApp("retirement_calculator.R")
 ```
 
-The two implementations share the same defaults, AR(1) inflation, bisection, and output fields; they differ only by Monte Carlo noise.
+For programmatic use in a separate R session, **supply rates as fractions**. The base R core accepts integer `sims` per batch from 1,000 to 20,000 (default 10,000), integer dollar `precision` from 1 to 1,000,000 (default 1,000) and an integer `rng` seed. The end age retains the argument name `death_age`.
 
-## Inputs explained
-
-The calculator groups inputs into four sections.
-
-### Spending and horizon
-
-**Net monthly spending ($, today's purchasing power, after-tax).** The amount you'd need today, in today's dollars, to live the way you want in retirement. After tax. The model inflates this through retirement using stochastic CPI, so don't pre-inflate it.
-
-**Retirement age.** The year you stop working and start drawing down. The first withdrawal happens at this age.
-
-**Life expectancy.** The horizon. The portfolio must survive through (but not necessarily beyond) this age. For early retirees, plan generously — see the note on the 4% rule below.
-
-### Markets and inflation
-
-**Mean annual return (arithmetic) and SD.** Defaults are 10.33% / 15.2%, anchored on the recent 30-year VOO experience. If you want to model long-run S&P 500 history including the Depression and 1970s, raise SD to ~19.7% — your principal target will jump roughly 15–25%.
-
-**Mean CPI inflation and SD.** Defaults 2.5% / 1.0% reflect the post-1990 disinflationary regime. The model uses an AR(1) process with persistence φ=0.6, so high-inflation years cluster realistically rather than being independent draws.
-
-**Current VOO share price ($).** Used only to translate the principal into a share count. The default $663 is approximate as of mid-2026; edit it to match the current quote (Vanguard, Yahoo Finance, your broker).
-
-### Health insurance
-
-**Health-premium inflation.** Default 5.0% — a midpoint between the BLS historical figure (~3.4%) and forward-looking actuarial estimates from Milliman (4.7%) and HealthView Services (5.8%).
-
-**Annual premium ($, today).** Today's annual premium for whatever coverage bridges you to Medicare and supplements it after. The model grosses this up for tax (assumes you pay it out of taxable withdrawals) and inflates it deterministically.
-
-### Simulation settings
-
-**Effective tax rate on withdrawals.** A flat lifetime rate applied to all portfolio withdrawals. The model grosses up your spending need: if you want $5,000/month net at a 20% rate, the portfolio actually withdraws $6,250/month.
-
-**Success probability target.** The minimum probability that your portfolio survives the full horizon. 95% is conventional. For early retirees with 50-year horizons, the Trinity Study suggests using a target equivalent to a 3.5% safe withdrawal rate — try 95–97% and check the implied SWR.
-
-## What the output means
-
-```
-Required Principal at Retirement
-$2,280,000
-at age 40 · 50 years horizon
-success 95.0% (95% CI 94.6–95.4%) · implied SWR 2.89%
-
-VOO Equivalent
-3,439 shares @ $663.00
+```r
+Sys.setenv(FIRE_CORE_ONLY = "1")
+source("retirement_calculator.R", encoding = "UTF-8")
+Sys.unsetenv("FIRE_CORE_ONLY")
+required_principal(
+  monthly_target = 5000, retire_age = 40, death_age = 90,
+  nominal_return = 0.1033, return_sd = 0.152, cpi = 0.025, cpi_sd = 0.01,
+  health_insurance_cpi = 0.05, annual_health_insurance_premium = 6000,
+  tax_rate = 0, target = 0.95, rng = 20261213
+)
 ```
 
-The **success** line reports the achieved survival fraction at the rounded principal, with a Wilson 95% confidence interval reflecting Monte Carlo noise across the 10,000 paths. The **implied SWR** is your first-year gross withdrawal divided by the principal — see "Sanity-checking your result" below. Exact figures vary slightly between runs (each Calculate draws fresh random paths).
+From the repository root, use Node.js 24, R with Shiny and a Python virtual environment.
 
-The principal is in **nominal dollars at retirement** — that is, the amount you'd need on the day you retire, not the amount you'd need today. With 10 years between now and retirement at 2.5% inflation, today's $2M and retirement-day $2.5M buy the same lifestyle.
-
-The VOO conversion is a quick scale check, not a portfolio recommendation. The model assumes a single asset with the return profile you specified; using VOO as the proxy is reasonable for a 100% S&P 500 portfolio but ignores diversification, bond allocations, international exposure, and so on.
-
----
-
-## How the math works
-
-The calculator runs **10,000 simulated retirements** using your assumptions, then uses **bisection** to find the smallest starting principal at which the fraction of surviving paths meets your target. Five steps.
-
-### Step 1 — Pre-generate stochastic returns
-
-For each of the 10,000 paths, draw `yrs` independent annual returns from `N(μ, σ²)` and floor at −95% (a near-impossible guard against pathological draws).
-
-The implementation uses **antithetic pairing** for variance reduction: half the paths use `μ + σ·z`, the other half use `μ − σ·z` for the same `z`. This halves Monte Carlo noise for free.
-
-Each run draws a fresh set of random paths, so repeated runs with the same inputs differ by a few thousand dollars of Monte Carlo noise — the confidence interval on the success line quantifies it. (The simulation core accepts an optional seed for reproducibility; the test harness uses it.)
-
-### Step 2 — Pre-generate stochastic inflation
-
-CPI is modeled as an AR(1) process:
-
-```
-π_t = (1 − φ)·μ_π + φ·π_{t−1} + ε_t,    ε_t ~ N(0, σ_ε²)
+```sh
+node --test tests/test.mjs
+node tests/grid.mjs
+node tests/sensitivity.mjs --check
+Rscript tests/test.R
+Rscript tests/shiny.R
+python -m pip install playwright==1.60.0
+python -m playwright install chromium
+python tests/browser.py
+python tests/shiny_browser.py
 ```
 
-with `φ = 0.6` and `σ_ε = σ_π · √(1 − φ²)` chosen so the **unconditional** SD equals your `cpi_sd` input. Year 1 is initialized from the stationary distribution `N(μ_π, σ_π²)`. The cumulative price index after t years is `∏ₖ (1 + π_k)`, computed in log-space for numerical stability.
-
-Without this autocorrelation term, the simulated inflation would be IID white noise — wildly understating the realistic risk of multi-year above-target periods like the late 1970s.
-
-### Step 3 — Pre-compute annual withdrawals
-
-For each path and each retirement year `t = 0..yrs-1`, the gross-of-tax withdrawal is:
-
-```
-W_t = (12·monthly_target / (1−tax)) · CPI_index_t      ←  general spending
-    + (annual_health_premium / (1−tax)) · (1 + h)^t     ←  health premium
-```
-
-The first withdrawal happens immediately at retirement age, so `CPI_index_0 = 1` and the first health-premium factor is also 1. Health premiums grow deterministically by `h` per year after that (we don't model premium volatility separately — see Limitations).
-
-### Step 4 — Define a "did it survive?" function
-
-Given a starting principal `P`:
-
-```
-balance = P  (for each path)
-for year t = 0..yrs-1:
-    balance = balance − W_t
-    if balance < 0: this path failed
-    balance = balance · (1 + return_t)
-return fraction of paths that survived all years
-```
-
-Because the same return matrix and CPI matrix are used for every call (Common Random Numbers), this function is monotone non-decreasing in `P`. That makes bisection possible.
-
-### Step 5 — Bisect on principal
-
-We seek the smallest `P*` such that `success_rate(P*) ≥ target`.
-
-1. Initial bracket: `lo = 0`, `hi = 25 × annual_gross_need` (the inverse-4%-rule estimate).
-2. Double `hi` until `success_rate(hi) ≥ target`. Almost never needed — the initial bracket is generous. If even 30 doublings can't reach the target (pathological assumptions, e.g. a deeply negative mean return), the calculator reports an error instead of a misleading number.
-3. Bisect: while `hi − lo > $1000`, set `mid = (hi+lo)/2` and shrink the interval based on `success_rate(mid)`.
-
-Final principal is rounded up to the nearest $1000. Total runtime: ~150 ms because each bisection iteration just re-walks the precomputed return/withdrawal matrices.
-
----
-
-## Where the defaults come from
-
-Every numerical default is anchored on a published source. Citations are kept short on purpose.
-
-### Equity returns: mean ≈ 10.33%, SD = 15.2%
-
-Anchored on the recent 30-year VOO-equivalent experience. From [Lazy Portfolio ETF](http://www.lazyportfolioetf.com/etf/vanguard-sp-500-voo/), citing data through April 2026:
-
-> in the previous 30 Years, the Vanguard S&P 500 (VOO) ETF obtained a 10.24% compound annual return, with a 15.31% standard deviation
-
-Note that the cited 10.24% is a **compound (geometric)** return, while the model's input is an **arithmetic** mean. With σ ≈ 15.2%, a 10.24% CAGR corresponds to an arithmetic mean of roughly 10.24% + σ²/2 ≈ 11.4%. The 10.33% default is deliberately below that — an extra margin of conservatism on top of using the recent-era SD.
-
-For the long-run perspective (S&P 500 since 1928), [Marshall & Stevens](https://marshall-stevens.com/insights-center/the-sp-500-returns-a-historical-perspective-part-2/) reports:
-
-> The standard deviation of the S&P returns since 1928 was 19.7%
-
-**The SD default is the conservative recent-era figure, not the long-run figure.** If you want your model to include the Depression, two oil shocks, and 2008 in roughly historical proportions, raise SD to 19.7%. Required principal will jump 15–25%.
-
-### Inflation: mean ≈ 2.5%, SD ≈ 1.0%
-
-Reflects the post-1990 Fed-anchored regime. From [InflationData.com](https://inflationdata.com/articles/historical-u-s-inflation-and-cpi-index/):
-
-> The average annual inflation from 1990 through the end of 2018 was 2.46%
-
-The 1.0% SD is consistent with realized post-1990 volatility. To capture 1970s-style inflation tail risk, raise SD to 2.5–3%.
-
-### CPI persistence: φ = 0.6
-
-The [European Central Bank Working Paper No. 370](https://www.ecb.europa.eu/pub/pdf/scpwps/ecbwp370.pdf) on inflation persistence reports an AR(1) coefficient of:
-
-> no variation in persistence over time; it goes from 0.59 to 0.58 after 1991
-
-So 0.6 sits squarely in the empirically observed range across countries and regimes (typical estimates: 0.5–0.9).
-
-### Health-insurance inflation: 5.0%
-
-A midpoint between historical and forward-looking estimates. From the [BLS Monthly Labor Review study on CPI total-premium inflation](https://www.bls.gov/opub/mlr/2024/article/measuring-total-premium-inflation-for-health-insurance-in-the-cpi.htm):
-
-> From December 2005 to December 2022, the implied total-premium index increased by 77.9 percent, an average annual increase of 3.4 percent
-
-But forward-looking actuarial estimates are materially higher. From [Milliman's 2025 Retiree Health Cost Index](https://www.milliman.com/en/insight/retiree-health-cost-index-2025):
-
-> Milliman estimates a future medical trend of 4.7% annually over the next 25 years
-
-And from [HealthView Services' 2026 report](https://www.napa-net.org/news/2026/2/healthcare-inflation-could-eclipse-social-security-in-retirement/):
-
-> a projected long-term inflation rate of 5.8%
-
-The 5.0% default is the midpoint. Users who want only the BLS historical pace can revert to 3.4–4.0%.
-
-### Cross-check against the Trinity Study (4% rule)
-
-From [Retirement Researcher](https://retirementresearcher.com/safe-withdrawal-rates-for-retirement-and-the-trinity-study/):
-
-> with 30-year horizons and a 50/50 portfolio, the success rate is 100% with a 4% initial withdrawal rate
-
-But the original Trinity Study only covers 30 years. From [The Poor Swiss's updated Trinity simulation](https://thepoorswiss.com/updated-trinity-study/):
-
-> If you increase the simulation time to more than 30 years, a 4% withdrawal rate is no longer safe
-
-For 50-year horizons the recommended rate drops to about 3.5%. This is a direct sanity check for our calculator: with $5,000/month spending, $6,000/year health, retirement age 40, life expectancy 90 (50 years), 95% target, our model produces a principal of $2.28M against a $66k first-year gross need — an implied SWR of 2.89%, or about `34.5×` annual gross need. That's somewhat more conservative than the 3.5% guideline, mostly because the health premium inflates at 5% per year rather than at CPI.
-
-### Validation summary
-
-| Parameter | Default | Source | Verdict |
-|---|---|---|---|
-| Return mean (10.33%) | Recent VOO-era | LazyPortfolioETF: 30-yr CAGR 10.24% | Defensible |
-| Return SD (15.2%) | Recent VOO-era | LazyPortfolioETF: 30-yr SD 15.31% | Conservative-leaning; long-run is ~19.7% |
-| CPI mean (2.5%) | Post-1990 | InflationData: 1990–2018 was 2.46% | Validated |
-| CPI SD (1.0%) | Post-1990 era | Realized post-1990 ≈ 1.0–1.5% | Defensible |
-| CPI persistence φ (0.6) | Mid-range AR(1) | ECB WP No. 370: empirical AR(1) ~0.58–0.59 | Validated |
-| Health-care inflation (5.0%) | Forward-looking midpoint | BLS 3.4%, Milliman 4.7%, HealthView 5.8% | Validated |
-| 4% / 3.5% SWR sanity check | Trinity Study | 100% success at 30 yrs / weakens past 30 | Default output is 2.9% — conservative side of the band, driven by 5% health inflation |
-
----
-
-## Sanity-checking your result
-
-Your annual gross spending need divided by your principal is your **implied safe withdrawal rate** — both versions display it directly beneath the result.
-
-- **2.5–3.5%** → conservative; appropriate for 40+ year horizons
-- **3.5–4.0%** → standard 30-year-retirement territory (the famous "4% rule")
-- **5%+** → aggressive; the Trinity Study found 5% had ~68% success at 30 years, lower at longer horizons
-
-If your implied SWR is far outside these bands, double-check your inputs — especially that you entered net (after-tax) spending and that your horizon matches your retirement age and life expectancy.
-
-## Known limitations
-
-| Limitation | Effect | When it matters |
-|---|---|---|
-| Returns are IID Normal | Underweights fat tails, no momentum, no mean reversion | Long horizons; recent equity data shows kurtosis ~3.5 |
-| Returns and inflation are independent | Empirically there's mild negative correlation between equity returns and inflation shocks | 1970s-style stagflation scenarios |
-| Health inflation is deterministic | Real health costs have meaningful volatility | Late retirement years where premiums dominate |
-| Tax rate is a flat lifelong constant | No bracket logic, no Roth/traditional split, no Social Security taxation | High earners, complex tax situations |
-| No sequence-of-returns adjustment beyond what falls out of the MC | Adequate for a model this size | First-decade returns matter disproportionately |
-| Spending is constant in real terms | No "smile curve" (high spending early/late, low middle) and no annuity-style adjustment | If you plan dynamic withdrawals |
-
-These are honest simplifications. For each, the calculator's defaults err slightly toward conservatism (overstating principal) rather than optimism — which is the right direction for a planning tool.
-
-## What the calculator is not
-
-It is **not a forecast**. It produces a probability distribution over 10,000 alternative futures, each consistent with your assumptions. You will live exactly one of those futures, and it will not be the median.
-
-It is **not investment advice**. It is a model that takes your assumptions and reports a number. If your assumptions are wrong, the number is wrong. The defaults are anchored on real data but real data is messy.
-
-## License
-
-[MIT](LICENSE)
-
----
-
-**Disclaimer:** Educational model only. Not investment advice. Estimates are stochastic and non-guaranteed. Market returns, inflation, taxes, fees, and health costs all vary in reality. Use at your own risk and consult a qualified advisor before making decisions that depend on this output.
+The suites use seven shared three-payment examples in [paths.csv](tests/paths.csv) and compare all 64 supported probability targets with [binomial ranks](tests/ranks.csv) computed with SciPy. The browser checks exercise both standalone HTML and a local Shiny server. [GitHub Actions](.github/workflows/tests.yml) runs these checks on pushes and pull requests.

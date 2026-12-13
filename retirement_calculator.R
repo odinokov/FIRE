@@ -1,274 +1,270 @@
-library(shiny)
+# Retirement Principal Calculator. The core below requires only base R and stats.
+# All core rates are fractions. The Shiny interface uses percentage points.
+model_version <- "2.0.0"
+max_seed <- 2147483647
 
-# =====================================================================
-# Retirement Principal Calculator — Monte Carlo decumulation
-#
-# Question: standing at retirement age, how much principal do I need so
-# that, with probability >= target, the portfolio survives until
-# death_age?
-#
-# All numerical defaults validated against external sources; see
-# README.md ("Where the defaults come from") for citations.
-# Note: the default health_insurance_cpi was raised from 0.039 to 0.050
-# based on Milliman (4.7%) and HealthView Services (5.8%) projections,
-# which are higher than the BLS backward-looking 3.4% historical figure.
-# =====================================================================
+checked <- function(x, label, min_val, max_val, step) {
+  if (!is.numeric(x) || length(x) != 1L || !is.finite(x) ||
+      x < min_val || x > max_val ||
+      (step == 1 && x != floor(x)) || abs(x / step - round(x / step)) > 1e-7)
+    stop(label, " is missing or outside its supported range or increment.", call. = FALSE)
+  x
+}
+
+check_price <- function(x) checked(x, "Share price", 0.01, 100000, 0.01)
+
+# With nonnegative cash flows and positive gross returns, the minimum is
+# the sum of discounted withdrawals. Only yrs - 1 updates affect that sum.
+path_costs <- function(general, premium, health_cpi, rets, inflation) {
+  n <- nrow(rets)
+  total <- rep(general + premium, n)
+  for (t in seq_len(ncol(rets))) {
+    general <- general * ((1 + inflation[, t]) / (1 + rets[, t]))
+    premium <- premium * ((1 + health_cpi) / (1 + rets[, t]))
+    total <- total + (general + premium)
+  }
+  if (any(!is.finite(total)) || any(total < 0))
+    stop("Calculation exceeded numerical limits.", call. = FALSE)
+  total
+}
+
+simulate_costs <- function(sims, yrs, general, premium, health_cpi, mu, sigma, cpi, cpi_sd) {
+  periods <- yrs - 1L
+  rets <- matrix(pmax(rnorm(sims * periods, mu, sigma), -0.95), sims, periods)
+  inflation <- matrix(0, sims, periods)
+  phi <- 0.6
+  innovation <- cpi_sd * sqrt(1 - phi^2)
+  for (t in seq_len(periods)) {
+    pi_t <- if (t == 1L) rnorm(sims, cpi, cpi_sd) else
+      (1 - phi) * cpi + phi * inflation[, t - 1L] + rnorm(sims, 0, innovation)
+    inflation[, t] <- pmax(pi_t, -0.50)
+  }
+  path_costs(general, premium, health_cpi, rets, inflation)
+}
+
+covered <- function(costs, amount) {
+  costs <= amount + pmin(0.0001, 128 * .Machine$double.eps * abs(amount))
+}
+
+grid_ceiling <- function(costs, step) {
+  if (any(!is.finite(costs)) || any(costs < 0) || any(costs > 1e12))
+    stop("The estimate or its interval exceeds the supported $1 trillion range.", call. = FALSE)
+  lower <- floor(costs / step) * step
+  ans <- ifelse(covered(costs, lower), lower, lower + step)
+  if (any(ans > 1e12)) stop("Rounded balance exceeds the supported range.", call. = FALSE)
+  ans
+}
+
+fit_costs <- function(costs, target, precision) {
+  n <- length(costs)
+  bps <- round(target * 10000)
+  target <- bps / 10000
+  k <- ceiling(bps * n / 10000)
+  costs <- sort(costs)
+  principal <- grid_ceiling(costs[k], precision)
+  fit <- mean(covered(costs, principal))
+  if (fit < target || (principal > 0 && mean(covered(costs, principal - precision)) >= target))
+    stop("Could not verify the minimum supported balance.", call. = FALSE)
+  # Central binomial ranks for the population quantile, using one-based indexing.
+  ranks <- qbinom(c(0.025, 0.975), n, target) + c(0, 1)
+  if (any(ranks < 1 | ranks > n)) stop("Too few paths for this interval.")
+  list(principal = principal, fit = fit, interval = grid_ceiling(costs[ranks], precision))
+}
+
+wilson_ci <- function(p, n) {
+  z <- qnorm(0.975)
+  denom <- 1 + z^2 / n
+  center <- (p + z^2 / (2 * n)) / denom
+  half <- z * sqrt(p * (1 - p) / n + z^2 / (4 * n^2)) / denom
+  pmin(1, pmax(0, c(center - half, center + half)))
+}
 
 required_principal <- function(
-    monthly_target,
-    retire_age,
-    death_age,
-    nominal_return,
-    return_sd,
-    cpi,
-    cpi_sd,
-    health_insurance_cpi,
-    annual_health_insurance_premium,
-    tax_rate,
-    sims      = 10000L,
-    target    = 0.95,
-    precision = 1000,
-    rng       = NULL
+    monthly_target, retire_age, death_age, nominal_return, return_sd,
+    cpi, cpi_sd, health_insurance_cpi, annual_health_insurance_premium,
+    tax_rate, sims = 10000L, target = 0.95, precision = 1000, rng = 20261213L
 ) {
-  if (!all(is.finite(c(monthly_target, retire_age, death_age, nominal_return,
-                       return_sd, cpi, cpi_sd, health_insurance_cpi,
-                       annual_health_insurance_premium, tax_rate, target))))
-    stop("All inputs must be filled in with valid numbers.")
-  if (death_age <= retire_age)       stop("Life expectancy must exceed retirement age.")
-  if (tax_rate < 0 || tax_rate >= 1) stop("tax_rate must be in [0, 1)")
-  if (target <= 0 || target >= 1)    stop("target must be in (0, 1)")
-  if (any(c(monthly_target, return_sd, cpi_sd, health_insurance_cpi,
-            annual_health_insurance_premium) < 0))
-    stop("Negative inputs not allowed")
-
+  checked(monthly_target, "Monthly spending", 0, 100000, 0.01)
+  checked(annual_health_insurance_premium, "Annual premium", 0, 100000, 0.01)
+  checked(retire_age, "Retirement age", 19, 104, 1)
+  checked(death_age, "End age", 20, 105, 1)
+  if (death_age <= retire_age) stop("End age must exceed retirement age.", call. = FALSE)
+  checked(nominal_return, "Mean return", 0, 1, 0.0001)
+  checked(return_sd, "Return SD", 0, 0.30, 0.0001)
+  checked(cpi, "Mean inflation", 0, 0.20, 0.0001)
+  checked(cpi_sd, "Inflation SD", 0, 0.10, 0.0001)
+  checked(health_insurance_cpi, "Premium growth", 0, 0.20, 0.0001)
+  checked(tax_rate, "Withdrawal tax", 0, 0.60, 0.005)
+  checked(target, "Success target", 0.68, 0.995, 0.005)
+  checked(sims, "Simulation count", 1000, 20000, 1)
+  checked(precision, "Dollar grid", 1, 1000000, 1)
+  checked(rng, "Seed", 0, max_seed, 1)
   yrs <- as.integer(death_age - retire_age)
-  if (!is.null(rng)) set.seed(rng)
+  general <- 12 * monthly_target / (1 - tax_rate)
+  premium <- annual_health_insurance_premium / (1 - tax_rate)
+  exact <- yrs == 1L || general + premium == 0 ||
+    (return_sd == 0 && (cpi_sd == 0 || monthly_target == 0))
 
-  # Returns: N(mu, sigma) with antithetic pairing
-  half <- ceiling(sims / 2)
-  z_h  <- matrix(rnorm(half * yrs), half, yrs)
-  z    <- rbind(z_h, -z_h)[seq_len(sims), , drop = FALSE]
-  rets <- pmax(nominal_return + return_sd * z, -0.95)
-
-  # CPI: AR(1), phi = 0.6 (ECB WP No. 370 reports empirical AR(1) ~0.58–0.59)
-  phi       <- 0.6
-  sigma_eps <- cpi_sd * sqrt(max(1e-12, 1 - phi^2))
-  cpi_series <- matrix(NA_real_, sims, yrs)
-  # Floor at -50% inside the recursion (matching the JS implementation),
-  # so the floored value feeds the next year's AR(1) step.
-  cpi_series[, 1] <- pmax(rnorm(sims, mean = cpi, sd = cpi_sd), -0.5)  # stationary init
-  if (yrs >= 2) {
-    eps <- matrix(rnorm(sims * (yrs - 1), 0, sigma_eps), sims, yrs - 1)
-    for (t in 2:yrs) {
-      cpi_series[, t] <- pmax(cpi * (1 - phi) +
-                              phi * cpi_series[, t - 1] +
-                              eps[, t - 1], -0.5)
-    }
+  if (exact) {
+    cost <- path_costs(general, premium, health_insurance_cpi,
+                       matrix(nominal_return, 1, yrs - 1L), matrix(cpi, 1, yrs - 1L))
+    principal <- grid_ceiling(cost, precision)
+    interval <- rep(principal, 2)
+    fit <- success <- 1
+    ci <- c(1, 1)
+  } else {
+    # Preserve the caller's RNG state, including Shiny's process-wide stream.
+    old_seed <- get0(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+    on.exit({
+      if (is.null(old_seed)) rm(".Random.seed", envir = .GlobalEnv)
+      else assign(".Random.seed", old_seed, envir = .GlobalEnv)
+    }, add = TRUE)
+    set.seed(rng, kind = "Mersenne-Twister", normal.kind = "Inversion")
+    draw <- function() simulate_costs(sims, yrs, general, premium, health_insurance_cpi,
+                                      nominal_return, return_sd, cpi, cpi_sd)
+    fitted <- fit_costs(draw(), target, precision)
+    principal <- fitted$principal
+    interval <- fitted$interval
+    fit <- fitted$fit
+    # The second independent batch evaluates the frozen balance exactly once.
+    success <- mean(covered(draw(), principal))
+    ci <- wilson_ci(success, sims)
   }
-  cpi_index  <- exp(t(apply(log1p(cpi_series), 1, cumsum)))
-
-  # Annual withdrawals (gross of tax)
-  gross_annual_general <- 12 * monthly_target / (1 - tax_rate)
-  gross_annual_health  <- annual_health_insurance_premium / (1 - tax_rate)
-  gross_need <- gross_annual_general + gross_annual_health
-  if (gross_need == 0) {
-    return(list(
-      principal         = 0,
-      gross_annual_need = 0,
-      success_percent   = 100,
-      success_ci        = c(100, 100),
-      retire_age        = retire_age
-    ))
-  }
-
-  withdrawal_cpi_index <- cbind(1, cpi_index[, seq_len(max(yrs - 1, 0)), drop = FALSE])
-  w_gen      <- gross_annual_general * withdrawal_cpi_index
-  health_fac <- (1 + health_insurance_cpi)^(0:(yrs - 1))
-  w_hi       <- outer(rep(gross_annual_health, sims), health_fac)
-  wd         <- w_gen + w_hi
-
-  success_rate <- function(p) {
-    bal   <- rep(p, sims)
-    alive <- rep(TRUE, sims)
-    for (yr in seq_len(yrs)) {
-      if (!any(alive)) break
-      idx <- which(alive)
-      bal[idx] <- bal[idx] - wd[cbind(idx, yr)]
-      alive[idx] <- bal[idx] >= 0
-      idx <- which(alive)
-      bal[idx] <- bal[idx] * (1 + rets[cbind(idx, yr)])
-    }
-    mean(alive)
-  }
-
-  # Bisect on principal (common random numbers across calls)
-  lo <- 0
-  hi <- max(1, gross_need / 0.04)
-  tries <- 30
-  while (success_rate(hi) < target) {
-    tries <- tries - 1
-    if (tries == 0)
-      stop("Success target is unattainable under these assumptions — ",
-           "lower the target or revisit the return and inflation inputs.")
-    lo <- hi  # a failing hi is a valid lower bound (success is monotone in P)
-    hi <- hi * 2
-  }
-  while ((hi - lo) > precision) {
-    mid <- (hi + lo) / 2
-    if (success_rate(mid) >= target) hi <- mid else lo <- mid
-  }
-  principal <- ceiling(hi / precision) * precision
-
-  p_hat  <- success_rate(principal)
-  z975   <- 1.96
-  denom  <- 1 + z975^2 / sims
-  center <- (p_hat + z975^2 / (2 * sims)) / denom
-  half_w <- (z975 * sqrt(p_hat * (1 - p_hat) / sims +
-                         z975^2 / (4 * sims^2))) / denom
-  ci <- pmin(pmax(c(center - half_w, center + half_w), 0), 1)
-
-  list(
-    principal         = principal,
-    gross_annual_need = gross_need,
-    success_percent   = round(p_hat * 100, 1),
-    success_ci        = round(ci * 100, 1),
-    retire_age        = retire_age
-  )
+  list(principal = principal, gross_annual_need = general + premium,
+       principal_ci = interval, fit_percent = 100 * fit,
+       success_percent = 100 * success, success_ci = 100 * ci,
+       retire_age = retire_age, years = yrs, target = target, seed = rng,
+       exact = exact, sims = sims)
 }
 
-# =====================================================================
-# UI
-# =====================================================================
-ui <- fluidPage(
-  titlePanel("Retirement Principal Calculator"),
-  h4("Ever wondered how many $VOO shares it takes to quit the day job at 40?"),
-  h4("Plug in your own numbers here and see where you stand!"),
-  sidebarLayout(
-    sidebarPanel(
-      h4("Spending & Age"),
-      numericInput("monthly_target",
-                   "Net monthly spending ($, today's purchasing power, after-tax):",
-                   5000, 0, 100000, 100),
-      numericInput("retire_age", "Retirement age:",
-                   40,   19, 105,  1),
-      numericInput("death_age",  "Life expectancy:",
-                   90,   20, 105,  1),
+# The app runs in the same file. Source with FIRE_CORE_ONLY=1 for base R tests.
+usd <- function(x, digits = 0L) {
+  paste0("$", formatC(x, format = "f", digits = digits, big.mark = ",", decimal.mark = "."))
+}
 
-      hr(), h4("S&P 500 / market assumptions"),
-      numericInput("nom_return", "Mean annual return (arithmetic):",
-                   0.1033, 0, 1, 0.001),
-      numericInput("return_sd",  "Annual return SD:",
-                   0.152,  0, 1, 0.001),
-      numericInput("cpi",        "Mean CPI inflation:",
-                   0.025,  0, 1, 0.001),
-      numericInput("cpi_sd",     "CPI SD:",
-                   0.010,  0, 1, 0.001),
-      numericInput("voo_price",  "Current VOO share price ($):",
-                   663,    0.01, 100000, 0.01),
-
-      hr(), h4("Health insurance"),
-      # Default raised from 0.039 to 0.050 based on Milliman 4.7% /
-      # HealthView 5.8% forward-looking projections.
-      numericInput("health_cpi",         "Health-premium inflation:",
-                   0.050, 0, 0.20,   0.001),
-      numericInput("annual_health_prem", "Annual premium ($, today):",
-                   6000,  0, 100000, 100),
-
-      hr(), h4("Simulation settings"),
-      sliderInput("tax_rate", "Effective tax rate on withdrawals:",
-                  min = 0, max = 0.60, value = 0.00, step = 0.001),
-      sliderInput("target",   "Success probability target:",
-                  min = 0.68, max = 0.995, value = 0.95, step = 0.005),
-      actionButton("run_sim", "Calculate", class = "btn-primary")
-    ),
-    mainPanel(
-      uiOutput("result_box"),
-      hr(),
-      tags$p(tags$strong("Conventions"), style = "margin-bottom:4px;"),
-      tags$p(
-        "Spending is entered in today's purchasing power, after tax. ",
-        "The model inflates it through retirement using stochastic CPI. ",
-        "The health-insurance premium is grossed up for tax (it assumes ",
-        "you pay it from taxable withdrawals).",
-        style = "font-size:12px;color:#6c757d;line-height:1.4;margin:0 0 6px 0;"
+fire_ui <- function() {
+  fluidPage(
+    titlePanel("How much to retire today?"),
+    p("Use today's US dollars. Enter 10.33 for 10.33%. The first annual withdrawal is due now."),
+    sidebarLayout(
+      sidebarPanel(
+        h4("Spending and horizon"),
+        numericInput("monthly_target", "Net monthly spending excluding health premiums ($)", 5000, 0, 100000, 0.01),
+        numericInput("retire_age", "Your age at retirement today", 40, 19, 104, 1),
+        numericInput("death_age", "End age (exclusive)", 90, 20, 105, 1),
+        h4("Markets and inflation"),
+        numericInput("nom_return", "Arithmetic annual return (%)", 10.33, 0, 100, 0.01),
+        numericInput("return_sd", "Annual return SD (%)", 15.2, 0, 30, 0.01),
+        numericInput("cpi", "Mean annual CPI inflation (%)", 2.5, 0, 20, 0.01),
+        numericInput("cpi_sd", "Annual CPI inflation SD (%)", 1, 0, 10, 0.01),
+        h4("Health insurance"),
+        numericInput("annual_health_prem", "Annual premium ($)", 6000, 0, 100000, 0.01),
+        numericInput("health_cpi", "Annual premium growth (%)", 5, 0, 20, 0.01),
+        h4("Simulation settings"),
+        numericInput("tax_rate", "Effective withdrawal tax (%)", 0, 0, 60, 0.5),
+        numericInput("target", "Success target (%)", 95, 68, 99.5, 0.5),
+        numericInput("voo_price", "VOO price today ($ per share)", 663, 0.01, 100000, 0.01),
+        numericInput("seed", "Simulation seed", 20261213, 0, max_seed, 1),
+        textOutput("budget"),
+        actionButton("run_sim", "Calculate", class = "btn-primary"),
+        actionButton("redraw", "Run with a new seed"),
+        tags$script(HTML("
+          document.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.target.type === 'number') {
+              e.preventDefault();
+              e.target.blur();
+              document.getElementById('run_sim').click();
+            }
+          });
+        "))
       ),
-      tags$p(tags$strong("Disclaimer"), style = "margin-bottom:4px;"),
-      tags$p(
-        "Educational model only. Not investment advice. Estimates are ",
-        "stochastic and non-guaranteed. Market returns, inflation, taxes, ",
-        "fees, and health costs all vary in reality.",
-        style = "font-size:12px;color:#6c757d;line-height:1.4;margin:0;"
+      mainPanel(
+        tags$div(`aria-live` = "polite", uiOutput("result_box")),
+        hr(),
+        p("The end age is exclusive. Ages 40 to 90 fund 50 annual withdrawals, at ages 40 through 89."),
+        p("Use the same seed to compare scenarios. The example price affects only the share count."),
+        p("This model assumes independent annual returns, persistent inflation, fixed premium growth and tax on both spending streams. No other income, accumulation or bequest is assumed."),
+        p("Monte Carlo intervals measure sampling error only. Future market conditions can differ."),
+        p("Shiny processes the inputs on the computer running this app.")
       )
     )
   )
-)
+}
 
-# =====================================================================
-# Server
-# =====================================================================
-server <- function(input, output, session) {
-  sim_res <- eventReactive(input$run_sim, {
-    # Domain validation lives in required_principal(); only the UI-only
-    # voo_price (not a model argument) is checked here.
-    validate(need(input$voo_price > 0, "VOO share price must be positive."))
-
-    res <- required_principal(
-      monthly_target                  = input$monthly_target,
-      retire_age                      = input$retire_age,
-      death_age                       = input$death_age,
-      nominal_return                  = input$nom_return,
-      return_sd                       = input$return_sd,
-      cpi                             = input$cpi,
-      cpi_sd                          = input$cpi_sd,
-      health_insurance_cpi            = input$health_cpi,
-      annual_health_insurance_premium = input$annual_health_prem,
-      tax_rate                        = input$tax_rate,
-      sims                            = 10000L,
-      target                          = input$target,
-      precision                       = 1000
-    )
-    res$voo_price <- input$voo_price
-    res
+fire_server <- function(input, output, session) {
+  params <- reactive({
+    list(monthly_target = input$monthly_target, retire_age = input$retire_age,
+         death_age = input$death_age, nominal_return = input$nom_return / 100,
+         return_sd = input$return_sd / 100, cpi = input$cpi / 100,
+         cpi_sd = input$cpi_sd / 100, health_insurance_cpi = input$health_cpi / 100,
+         annual_health_insurance_premium = input$annual_health_prem,
+         tax_rate = input$tax_rate / 100, target = input$target / 100, rng = as.numeric(input$seed))
   })
-
+  last <- reactiveVal(NULL)
+  output$budget <- renderText({
+    tryCatch({
+      spending <- 12 * checked(input$monthly_target, "Monthly spending", 0, 100000, 0.01)
+      premium <- checked(input$annual_health_prem, "Premium", 0, 100000, 0.01)
+      tax <- checked(input$tax_rate, "Withdrawal tax", 0, 60, 0.5) / 100
+      gross <- (spending + premium) / (1 - tax)
+      paste("First withdrawal", usd(gross, 2), "·", usd(spending, 2), "spending +",
+            usd(premium, 2), "insurance +", usd(max(0, gross - spending - premium), 2), "tax")
+    }, error = function(e) conditionMessage(e))
+  })
+  calculate <- function(args) {
+    tryCatch({
+      old <- last()
+      if (!is.null(old$result) && identical(old$args, args)) return(invisible(NULL))
+      check_price(input$voo_price)
+      result <- do.call(required_principal, args)
+      last(list(args = args, result = result))
+    }, error = function(e) last(list(args = args, error = conditionMessage(e))))
+  }
+  observeEvent(input$run_sim, calculate(params()))
+  observeEvent(input$redraw, {
+    args <- params()
+    seed <- as.numeric(sample.int(max_seed, 1L))
+    if (isTRUE(seed == args$rng)) seed <- 0
+    args$rng <- seed
+    updateNumericInput(session, "seed", value = seed)
+    calculate(args)
+  })
   output$result_box <- renderUI({
-    validate(need(input$run_sim > 0,
-                  "Enter your numbers, then press Calculate."))
-    res <- sim_res()
-    fmt_int <- function(x) formatC(x, format = "f", digits = 0,
-                                   big.mark = ",", decimal.mark = ".")
-    fmt_2   <- function(x) formatC(x, format = "f", digits = 2,
-                                   big.mark = ",", decimal.mark = ".")
-
-    tags$div(
-      style = "background:#f8f9fa; border:1px solid #dee2e6;
-               border-radius:5px; padding:15px;",
-
-      tags$h4("Required principal at retirement", style = "margin-top:0;"),
-      tags$p(
-        tags$strong(paste0("$", fmt_int(res$principal))),
-        paste0(" by age ", res$retire_age),
-        style = "font-size:22px;color:#007bff;margin:0;"
+    prev <- last()
+    if (is.null(prev)) return(p("Enter your assumptions, then press Calculate."))
+    if (!identical(prev$args, params())) return(p("Assumptions changed. Calculate again."))
+    price <- tryCatch(check_price(input$voo_price), error = function(e) NA_real_)
+    if (is.na(price)) return(tags$p(role = "alert", "Enter a valid share price."))
+    if (!is.null(prev$error)) return(tags$p(role = "alert", prev$error))
+    res <- prev$result
+    shares <- formatC(res$principal / price, format = "f", digits = 2, big.mark = ",", decimal.mark = ".")
+    tagList(
+      h3("Estimated balance at retirement today"),
+      h2(usd(res$principal)),
+      if (res$years == 1) p(sprintf("1 annual withdrawal · age %d", res$retire_age))
+      else p(sprintf("%d annual withdrawals · ages %d–%d", res$years, res$retire_age,
+                     res$retire_age + res$years - 1)),
+      p("First gross withdrawal", usd(res$gross_annual_need, 2)),
+      if (res$principal > 0) p(sprintf("Initial gross withdrawal rate %.2f%%",
+                                      100 * res$gross_annual_need / res$principal))
+      else p("Initial gross withdrawal rate · no withdrawals"),
+      p(sprintf("Selected success target %.1f%%", res$target * 100)),
+      if (res$exact) p("Funding under these fixed cash flows is 100% · deterministic")
+      else tagList(
+        p("95% Monte Carlo interval for the balance", paste(usd(res$principal_ci), collapse = " – ")),
+        p(sprintf("Survival on the 10,000 fitting paths %.2f%%", res$fit_percent)),
+        p(sprintf("Independent check on 10,000 new paths %.2f%% (95%% Wilson interval %.2f%% – %.2f%%)",
+                  res$success_percent, res$success_ci[1], res$success_ci[2])),
+        if (res$success_percent < res$target * 100)
+          p("The independent check fell below the selected target. The balance has been left unchanged.")
       ),
-      tags$p(
-        sprintf("≈ %s VOO shares at $%s / share",
-                fmt_int(res$principal / res$voo_price),
-                fmt_2(res$voo_price)),
-        style = "font-size:14px;color:#343a40;margin:2px 0 0 0;"
-      ),
-      if (res$principal > 0) tags$p(
-        sprintf("Implied SWR: %.2f%% of principal per year (gross)",
-                100 * res$gross_annual_need / res$principal),
-        style = "font-size:12px;color:#343a40;margin:2px 0 0 0;"
-      ),
-      tags$p(
-        sprintf("Success probability: %.1f%% (95%% MC CI: %.1f%%–%.1f%%)",
-                res$success_percent,
-                res$success_ci[1], res$success_ci[2]),
-        style = "font-size:11px;color:#6c757d;margin:4px 0 0 0;"
-      )
+      h4(paste("≈", shares, "VOO shares at", usd(price, 2), "each")),
+      p(sprintf("Model %s · R · seed %d · rounded up to $1,000", model_version, res$seed))
     )
   })
 }
 
-shinyApp(ui, server)
+if (Sys.getenv("FIRE_CORE_ONLY") != "1") {
+  library(shiny)
+  shinyApp(ui = fire_ui(), server = fire_server)
+}

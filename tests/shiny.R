@@ -1,0 +1,45 @@
+# Exercise the real Shiny bindings without starting a public listener.
+library(shiny)
+Sys.setenv(FIRE_CORE_ONLY = "1")
+source("retirement_calculator.R", encoding = "UTF-8")
+stopifnot(inherits(shinyApp(ui = fire_ui(), server = fire_server), "shiny.appobj"))
+
+testServer(fire_server, {
+  session$setInputs(monthly_target = 5000, retire_age = 40, death_age = 90,
+                    nom_return = 10.33, return_sd = 15.2, cpi = 2.5, cpi_sd = 1,
+                    health_cpi = 5, annual_health_prem = 6000, tax_rate = 0,
+                    target = 95, voo_price = 663, seed = 20261213)
+  contains <- function(text) grepl(text, output$result_box$html, fixed = TRUE)
+  stopifnot(contains("Enter your assumptions"), grepl("66,000.00", output$budget, fixed = TRUE))
+  session$setInputs(run_sim = 1)
+  stopifnot(contains("2,295,000"), contains("Independent check"), contains("95.46%"),
+            contains("50 annual withdrawals"), contains("20261213"))
+  previous <- last()
+  session$setInputs(voo_price = 1000)
+  stopifnot(identical(previous, last()), contains("2,295.00 VOO shares"))
+  session$setInputs(voo_price = .001)
+  stopifnot(contains("valid share price"), !contains("2,295,000"))
+  session$setInputs(run_sim = 1.5)
+  stopifnot(identical(previous, last()), contains("valid share price"))
+  session$setInputs(voo_price = 663)
+  stopifnot(contains("2,295,000"))
+  session$setInputs(voo_price = 663, death_age = 41)
+  stopifnot(contains("Assumptions changed"))
+  session$setInputs(run_sim = 2)
+  stopifnot(contains("$66,000"), contains("deterministic"), !contains("Wilson"))
+  session$setInputs(death_age = 40.5, run_sim = 3)
+  stopifnot(contains("End age"), !contains("$66,000"))
+  session$setInputs(death_age = 90, monthly_target = NA_real_, run_sim = 4)
+  stopifnot(contains("Monthly spending"))
+  session$setInputs(monthly_target = 0, annual_health_prem = 0, run_sim = 5)
+  stopifnot(contains("$0"), contains("deterministic"))
+  session$setInputs(redraw = 1)
+  new_seed <- last()$args$rng
+  new_seed <- as.integer(new_seed)
+  stopifnot(new_seed != 20261213)
+  session$setInputs(seed = new_seed)
+  stopifnot(contains("deterministic"), contains(sprintf("seed %d", new_seed)))
+  session$setInputs(seed = 0, monthly_target = 5000, annual_health_prem = 6000, run_sim = 6)
+  stopifnot(contains("fell below"), contains("94.90%"), contains("$2,289,000"))
+})
+cat("Shiny rendering, validation, cache, seed and stale-result checks passed.\n")
