@@ -47,14 +47,14 @@
     background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
   }
 
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 56px 28px 96px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 28px 48px; }
 
   /* ---------- masthead ---------- */
-  .mast { border-bottom: 1px solid var(--rule); padding-bottom: 22px; margin-bottom: 36px; }
+  .mast { border-bottom: 1px solid var(--rule); padding-bottom: 18px; margin-bottom: 22px; }
   .eyebrow {
     font-weight: 700;
     font-size: 12px; letter-spacing: .14em; text-transform: uppercase;
-    color: var(--text); margin-bottom: 14px;
+    color: var(--text); margin-bottom: 10px;
   }
   .eyebrow .dot {
     display: inline-block; width: 6px; height: 6px; border-radius: 50%;
@@ -63,10 +63,10 @@
   }
   h1 {
     font-weight: 500;
-    font-size: clamp(40px, 7vw, 64px);
+    font-size: clamp(34px, 5vw, 48px);
     line-height: 1.02;
     letter-spacing: -0.02em;
-    margin: 0 0 14px;
+    margin: 0;
     color: var(--text);
   }
   h1 em {
@@ -74,13 +74,10 @@
     text-decoration: underline; text-decoration-color: var(--accent);
     text-decoration-thickness: 3px; text-underline-offset: 6px;
   }
-  .deck {
-    font-size: 17px; max-width: 60ch; color: var(--text-dim);
-  }
 
   /* ---------- layout ---------- */
   .grid {
-    display: grid; gap: 44px;
+    display: grid; gap: 24px;
     grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   }
   @media (max-width: 880px) { .grid { grid-template-columns: minmax(0,1fr); gap: 20px; } }
@@ -93,7 +90,6 @@
     padding: 28px 28px 24px;
     box-shadow: var(--shadow);
   }
-  .card + .card { margin-top: 22px; }
   .card-title {
     font-weight: 700;
     font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
@@ -106,7 +102,21 @@
 
   .row { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; }
   .row.two { grid-template-columns: repeat(2,minmax(0,1fr)); }
-  @media (max-width: 540px) { .row.two { grid-template-columns: 1fr; } }
+  .row.two > label { display: flex; flex-direction: column; justify-content: space-between; }
+  @media (max-width: 540px) { .row.two:not(.ages) { grid-template-columns: minmax(0,1fr); } }
+  #horizon { margin-top: -8px; font-variant-numeric: tabular-nums; }
+  #horizon.error { color: var(--error); }
+  summary { cursor: pointer; font-size: 15px; font-weight: 600; padding: 10px 0; }
+  summary:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+  .advanced { border-block: 1px solid var(--rule); }
+  .advanced[open] { padding-bottom: 14px; }
+  #assumptions { display: block; margin-top: 3px; font-weight: 450; }
+  .advanced[open] #assumptions { display: none; }
+  .advanced > .row { margin-top: 6px; }
+  .notes summary { color: var(--text); }
+  .notes[open] summary { margin-bottom: 4px; }
+  .metrics > div, .total { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+  .total { font-weight: 650; font-size: 16px; margin-bottom: 4px; }
 
   label { display: block; }
   .lbl {
@@ -183,7 +193,7 @@
     background: var(--surface);
     border: 1px solid var(--rule);
     border-radius: 20px;
-    padding: 36px 32px 32px;
+    padding: 26px 26px 18px;
     box-shadow: var(--shadow);
     overflow: hidden;
   }
@@ -214,13 +224,13 @@
   }
 
   .placeholder {
-    color: var(--text-dim); text-align: center;
-    padding: 12px 0; font-size: 14px;
+    color: var(--text-dim); text-align: left;
+    padding: 10px 0; font-size: 14px;
   }
 
   /* footnotes */
   .notes {
-    margin-top: 20px; padding-top: 28px; border-top: 1px solid var(--rule);
+    margin-top: 16px; padding-top: 6px; border-top: 1px solid var(--rule);
     font-size: 13px; color: var(--text-dim); max-width: 64ch;
   }
   .notes p { margin: 0 0 10px; }
@@ -254,7 +264,7 @@
   label, input, aside, form { min-width: 0; }
   .range-row input[type=number] { text-align: right; }
   .minor { font-size: 13px; color: var(--text-dim); margin: 0; line-height: 1.55; }
-  .breakdown { margin: 20px 0 0; padding: 12px; background: var(--bg); font-size: 14px; }
+  .breakdown { margin: 0; padding: 12px; background: var(--bg); border-radius: 10px; font-variant-numeric: tabular-nums; }
   .reroll { font: inherit; font-size: 14px; width: 100%; background: transparent;
     padding: 11px; border: 1px solid var(--border-input); color: var(--text);
     border-radius: 16px; margin-top: 10px; cursor: pointer; }
@@ -262,87 +272,50 @@
   .metrics { margin: 22px 0; font-size: 14px; }
   .metrics > div { border-top: 1px solid var(--rule); padding: 10px 0; }
   .metrics dt { color: var(--text-dim); }
-  .metrics dd { font-weight: 600; font-variant-numeric: tabular-nums; margin: 4px 0 0; }
+  .metrics dd { font-weight: 600; font-variant-numeric: tabular-nums; margin: 0; }
 
-  .result { overflow-wrap: anywhere; }
+  .result { overflow-wrap: anywhere; scroll-margin-top: 12px; }
   .result p + p { margin-top: 8px; }
   @media (max-height: 800px), (max-width: 880px) { .result { position: static; } }
   @media (max-width: 540px) {
     .wrap { padding: 28px 16px 44px; }
-    h1 { font-size: 38px; }
+    h1 { font-size: 32px; }
     .card, .result { padding: 20px; }
-    .mast { margin-bottom: 22px; }
   }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="mast">
-    <div class="eyebrow"><span class="dot"></span>Monte Carlo retirement calculator</div>
-    <h1>How much to <em>retire today</em>?</h1>
-    <p class="deck">Estimate the starting portfolio for a fixed number of annual withdrawals.
-      Enter today’s US dollars. The first withdrawal happens now.</p>
+    <div class="eyebrow"><span class="dot"></span>FIRE calculator · USD</div>
+    <h1>How much do I need to <em>retire today</em>?</h1>
   </header>
   <main class="grid">
     <form id="calculator">
       <section class="card">
-        <h2 class="card-title">Spending &amp; horizon</h2>
+        <h2 class="card-title">Your plan</h2>
         <div class="row">
-          <label>
-            <span class="lbl">Net monthly spending excluding health premiums ($)</span>
-            <input type="number" id="monthly_target" required value="5000" min="0" max="100000" step="0.01">
-          </label>
           <div class="row two">
             <label>
-              <span class="lbl">Your age at retirement today</span>
-              <input type="number" id="retire_age" required value="40" min="19" max="104" step="1">
+              <span class="lbl">Monthly net spending ($), excluding health insurance</span>
+              <input type="number" id="monthly_target" required value="5000" min="0" max="100000" step="0.01">
+            </label>
+            <label>
+              <span class="lbl">Annual health insurance premium ($)</span>
+              <input type="number" id="annual_health_prem" required value="6000" min="0" max="100000" step="0.01">
+            </label>
+          </div>
+          <div class="row two ages">
+            <label>
+              <span class="lbl">Age today</span>
+              <input type="number" id="retire_age" aria-describedby="horizon" inputmode="numeric" required value="40" min="19" max="104" step="1">
             </label>
             <label>
               <span class="lbl">End age (exclusive)</span>
-              <input type="number" id="death_age" required value="90" min="20" max="105" step="1">
+              <input type="number" id="death_age" aria-describedby="horizon" inputmode="numeric" required value="90" min="20" max="105" step="1">
             </label>
           </div>
-          <p class="minor">Ages 40 to 90 fund 50 withdrawals at ages 40 through 89. The model starts at retirement and assumes a fixed horizon.</p>
-        </div>
-      </section>
-      <section class="card">
-        <h2 class="card-title">Markets &amp; inflation</h2>
-        <div class="row two">
-          <label>
-            <span class="lbl">Arithmetic annual return (%)</span>
-            <input type="number" id="nom_return" required value="10.33" min="0" max="100" step="0.01">
-          </label>
-          <label>
-            <span class="lbl">Annual return SD (%)</span>
-            <input type="number" id="return_sd" required value="15.20" min="0" max="30" step="0.01">
-          </label>
-          <label>
-            <span class="lbl">Mean annual CPI inflation (%)</span>
-            <input type="number" id="cpi" required value="2.50" min="0" max="20" step="0.01">
-          </label>
-          <label>
-            <span class="lbl">Annual CPI inflation SD (%)</span>
-            <input type="number" id="cpi_sd" required value="1.00" min="0" max="10" step="0.01">
-          </label>
-        </div>
-        <p class="minor" style="margin-top:14px">Enter 10.33 for 10.33%. SD means standard deviation. Higher return volatility can substantially increase the estimate.</p>
-      </section>
-      <section class="card">
-        <h2 class="card-title">Health insurance</h2>
-        <div class="row two">
-          <label>
-            <span class="lbl">Annual premium ($)</span>
-            <input type="number" id="annual_health_prem" required value="6000" min="0" max="100000" step="0.01">
-          </label>
-          <label>
-            <span class="lbl">Annual premium growth (%)</span>
-            <input type="number" id="health_cpi" required value="5.00" min="0" max="20" step="0.01">
-          </label>
-        </div>
-      </section>
-      <section class="card">
-        <h2 class="card-title">Simulation settings</h2>
-        <div class="row">
+          <p class="minor" id="horizon" aria-live="polite"></p>
           <div>
             <label class="lbl" for="tax_rate_value" id="tax_label">Effective withdrawal tax (%)</label>
             <div class="range-row">
@@ -357,33 +330,64 @@
               <input type="number" id="target_value" required min="68" max="99.5" value="95" step="0.5">
             </div>
           </div>
-          <div class="row two">
-            <label>
-              <span class="lbl">VOO price today ($ per share)</span>
-              <input type="number" id="voo_price" required value="663" min="0.01" max="100000" step="0.01">
-            </label>
-            <label>
-              <span class="lbl">Simulation seed</span>
-              <input type="number" id="seed" required value="20261213" min="0" max="2147483647" step="1">
-            </label>
+          <details class="advanced" id="advanced">
+            <summary>Advanced settings<span class="minor" id="assumptions"></span></summary>
+            <div class="row">
+              <div class="row two">
+                <label>
+                  <span class="lbl">Mean nominal return (%)</span>
+                  <input type="number" id="nom_return" required value="10.33" min="0" max="100" step="0.01">
+                </label>
+                <label>
+                  <span class="lbl">Return SD (%)</span>
+                  <input type="number" id="return_sd" required value="15.20" min="0" max="30" step="0.01">
+                </label>
+                <label>
+                  <span class="lbl">Mean CPI inflation (%)</span>
+                  <input type="number" id="cpi" required value="2.50" min="0" max="20" step="0.01">
+                </label>
+                <label>
+                  <span class="lbl">CPI inflation SD (%)</span>
+                  <input type="number" id="cpi_sd" required value="1.00" min="0" max="10" step="0.01">
+                </label>
+                <label>
+                  <span class="lbl">Health premium growth (%)</span>
+                  <input type="number" id="health_cpi" required value="5.00" min="0" max="20" step="0.01">
+                </label>
+                <label>
+                  <span class="lbl">VOO price per share ($)</span>
+                  <input type="number" id="voo_price" required value="663" min="0.01" max="100000" step="0.01">
+                </label>
+              </div>
+              <p class="minor">Rates are annual. Use the arithmetic mean for returns. SD means standard deviation. The example VOO price only affects the share count.</p>
+              <label>
+                <span class="lbl">Simulation seed</span>
+                <input type="number" id="seed" required value="20261213" min="0" max="2147483647" step="1">
+              </label>
+              <p class="minor">Keep the same seed to compare plans using the same random draws.</p>
+              <button type="button" class="reroll" id="redraw">Run with a new seed</button>
+            </div>
+          </details>
+          <div class="breakdown" id="budget">
+            <div class="total">First withdrawal <span id="gross"></span></div>
+            <div class="minor" id="breakdown"></div>
           </div>
-          <p class="minor">The share price is an editable example. Only the share equivalent uses it. Reuse a seed to compare scenarios on the same draws.</p>
         </div>
-        <p class="breakdown" id="budget"></p>
         <button type="submit" class="calc-btn" id="run">Calculate</button>
-        <button type="button" class="reroll" id="redraw">Run with a new seed</button>
       </section>
     </form>
     <aside>
       <div class="result">
+        <div class="result-tag">Portfolio needed today</div>
         <div id="result" aria-live="polite" aria-atomic="true">
-          <div class="placeholder">Enter your assumptions, then press Calculate.</div>
+          <div class="placeholder">Select Calculate to estimate your starting balance.</div>
         </div>
-        <div class="notes">
-          <p><strong>Model assumptions</strong></p>
-          <p>Independent annual returns and persistent inflation. The annual premium grows at a fixed rate. Tax applies to spending and insurance. No other income, accumulation or bequest is assumed.</p>
-          <p>Estimates depend on the chosen scenario. Monte Carlo intervals measure sampling error only. They exclude uncertainty about future market conditions.</p>
-        </div>
+        <details class="notes">
+          <summary>How the model works</summary>
+          <p>Withdrawals start today and stop before the end age. Success means funding every withdrawal. The model assumes no other income, savings phase or required final balance.</p>
+          <p>Annual returns are independent. Inflation carries over from year to year. Insurance premiums grow at a fixed rate. Tax applies to the full withdrawal.</p>
+          <p>The Monte Carlo intervals measure sampling error only. They exclude uncertainty about future market conditions.</p>
+        </details>
       </div>
     </aside>
   </main>
@@ -570,7 +574,6 @@ const usd = (x, digits = 0) => x.toLocaleString('en-US', {
   style: 'currency', currency: 'USD', minimumFractionDigits: digits, maximumFractionDigits: digits
 });
 const pct = (x, digits = 2) => (x * 100).toFixed(digits) + '%';
-const number = x => x.toLocaleString('en-US');
 let lastRun = null;
 
 function readInputs() {
@@ -603,13 +606,15 @@ for (const id of ['tax_rate', 'target']) {
 function updateBudget() {
   const fields = ['monthly_target', 'annual_health_prem', 'tax_rate_value'];
   if (!fields.every(id => $(id).validity.valid)) {
-    $('budget').textContent = 'Enter valid costs and tax to preview the first withdrawal.';
+    $('gross').textContent = '—';
+    $('breakdown').textContent = 'Enter valid costs and tax.';
     return;
   }
   const spending = 12 * value('monthly_target');
   const premium = value('annual_health_prem');
   const total = (spending + premium) / (1 - rate('tax_rate_value'));
-  $('budget').textContent = 'First withdrawal ' + usd(total, 2) + ' · ' + usd(spending, 2) +
+  $('gross').textContent = usd(total, 2);
+  $('breakdown').textContent = usd(spending, 2) +
     ' spending + ' + usd(premium, 2) + ' insurance + ' + usd(Math.max(0, total - spending - premium), 2) + ' tax';
 }
 
@@ -632,41 +637,60 @@ function render() {
   const amount = res.principal;
   const dollars = res.amountCI.map(x => usd(x)).join(' – ');
   const probability = pct(res.pHat) + ' (95% Wilson interval ' + res.ci.map(x => pct(x)).join(' – ') + ')';
-  const horizon = res.yrs === 1 ? '1 annual withdrawal · age ' + p.retireAge
-    : res.yrs + ' annual withdrawals · ages ' + p.retireAge + '–' + (p.deathAge - 1);
+  const horizon = describeHorizon(p.retireAge, p.deathAge);
   const rows = [
     ['First gross withdrawal', usd(res.grossNeed, 2)],
     ['Initial gross withdrawal rate', amount ? pct(res.grossNeed / amount) : 'No withdrawals'],
-    ['Selected success target', pct(p.target, 1)]
+    ['Success target', pct(p.target, 1)]
   ];
   if (res.exact) {
     rows.push(['Funding under these fixed cash flows', '100% · deterministic']);
   } else {
     rows.push(['95% Monte Carlo interval for the balance', dollars],
-      ['Survival on the 10,000 fitting paths', pct(res.fitRate)],
+      ['Success on 10,000 fitting paths', pct(res.fitRate)],
       ['Independent check on 10,000 new paths', probability]);
   }
   // The template interpolates only fixed labels and validated, formatted numbers.
   $('result').innerHTML = `
     <div class="reveal">
-      <div class="result-tag">Estimated balance at retirement today</div>
       <div class="principal">${usd(amount)}</div>
       <div class="principal-sub">${horizon}</div>
       <dl class="metrics">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-      ${!res.exact && res.pHat < p.target ? '<p class="minor">The independent check fell below the selected target. The balance has been left unchanged.</p>' : ''}
+      ${!res.exact && res.pHat < p.target ? '<p class="minor">The independent check fell below your target. The estimate is unchanged.</p>' : ''}
       <p class="voo-num" id="quote"></p>
       <p class="minor">Model ${MODEL} · JavaScript · seed ${res.seed} · rounded up to $1,000</p>
     </div>`;
   reprice();
 }
+function describeHorizon(start, end) {
+  const years = end - start;
+  return years === 1 ? '1 annual withdrawal · age ' + start
+    : years + ' annual withdrawals · ages ' + start + '–' + (end - 1);
+}
 function updateAges() {
-  $('death_age').setCustomValidity(value('death_age') <= value('retire_age')
-    ? 'End age must exceed retirement age.' : '');
+  const start = $('retire_age'), end = $('death_age');
+  const first = start.valueAsNumber, stop = end.valueAsNumber;
+  end.setCustomValidity('');
+  const valid = start.validity.valid && end.validity.valid;
+  const reversed = valid && stop <= first;
+  const error = 'End age must be higher than your age today.';
+  if (reversed) end.setCustomValidity(error);
+  $('horizon').classList.toggle('error', reversed);
+  $('horizon').textContent = !valid ? 'Enter two valid ages.'
+    : reversed ? error : describeHorizon(first, stop);
+}
+function updateAssumptions() {
+  $('assumptions').textContent = $('advanced').querySelector('input:invalid')
+    ? 'Check your settings.'
+    : 'Return ' + pct(rate('nom_return')) + ' · Inflation ' + pct(rate('cpi')) +
+      ' · Premium growth ' + pct(rate('health_cpi'));
 }
 form.addEventListener('input', event => {
-  updateAges();
-  updateBudget();
-  if (event.target.id === 'voo_price' && lastRun) {
+  const id = event.target.id;
+  if (id === 'retire_age' || id === 'death_age') updateAges();
+  if (['monthly_target', 'annual_health_prem', 'tax_rate', 'tax_rate_value'].includes(id)) updateBudget();
+  if ($('advanced').contains(event.target)) updateAssumptions();
+  if (id === 'voo_price' && lastRun) {
     if (!event.target.validity.valid) message('Enter a valid share price to restore the result.', true);
     else if ($('quote')) reprice();
     else render();
@@ -675,9 +699,13 @@ form.addEventListener('input', event => {
   if (lastRun) {
     lastRun = null;
     message('Assumptions changed. Calculate again to update the estimate.');
+  } else if ($('result').querySelector('.err') && !form.querySelector('input:invalid')) {
+    message('Select Calculate to estimate your starting balance.');
   }
 });
 form.addEventListener('invalid', e => {
+  // Reveal hidden invalid inputs before the browser tries to focus them.
+  if ($('advanced').contains(e.target)) $('advanced').open = true;
   if (e.target.id !== 'voo_price') lastRun = null;
   message(e.target.validationMessage, true);
 }, true);
@@ -700,7 +728,7 @@ form.addEventListener('submit', event => {
       }
       render();
       if (window.matchMedia('(max-width: 880px), (max-height: 800px)').matches)
-        $('result').scrollIntoView({block: 'start'});
+        document.querySelector('.result').scrollIntoView({block: 'start'});
     } catch (error) {
       lastRun = null;
       message(error.message, true);
@@ -717,6 +745,8 @@ $('redraw').addEventListener('click', () => {
   $('seed').dispatchEvent(new Event('input', {bubbles: true}));
   form.requestSubmit();
 });
+updateAges();
+updateAssumptions();
 updateBudget();
 </script>
 </body>

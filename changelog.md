@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-16 · HTML calculator
+
+- Show the withdrawal count and age range as the user edits either age. Use the same wording in the result.
+- Group the main inputs and first withdrawal breakdown in one form. Keep a summary of rates visible when advanced settings are closed.
+- Reveal invalid settings on submission. Test age changes, hidden inputs and both layouts in Chromium.
+- No changes to the numerical model or Shiny app.
+
 ## 2.0.0 · 2026-12-13
 
 Changes since [the audited revision](https://github.com/odinokov/FIRE/commit/9994730453638f882e5cfe2707520e86fcbce389). The identifiers below correspond to the 14 audit findings.

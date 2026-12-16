@@ -4,6 +4,8 @@
 
 How much would you need invested **if you retired today**? FIRE estimates a starting balance in today's US dollars for a fixed number of annual withdrawals. The result depends strongly on the assumed distribution of returns.
 
+In the HTML calculator, the withdrawal count and ages update as you type. Expand **Advanced settings** to edit market and inflation assumptions, insurance growth, the VOO price or the simulation seed. **Run with a new seed** is in the same section.
+
 ## Example
 
 1. Enter monthly spending **excluding health insurance**. At $5,000 a month plus a $6,000 annual premium, the first withdrawal is $66,000 before any tax adjustment. At a 20% effective tax rate it is $82,500. Check the breakdown above Calculate.

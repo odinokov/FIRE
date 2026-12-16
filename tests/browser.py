@@ -25,6 +25,24 @@ with sync_playwright() as pw:
     result = page.locator("#result")
     amount = page.locator(".principal")
     run = page.locator("#run")
+    horizon = page.locator("#horizon")
+    settings = page.locator("#advanced > summary")
+    expect(page.locator("#nom_return")).to_be_hidden()
+    expect(settings).to_contain_text("Return 10.33%")
+    expect(horizon).to_have_text("50 annual withdrawals · ages 40–89")
+    page.fill("#retire_age", "55")
+    page.fill("#death_age", "80")
+    expect(horizon).to_have_text("25 annual withdrawals · ages 55–79")
+    page.fill("#death_age", "55")
+    expect(horizon).to_contain_text("higher")
+    page.fill("#death_age", "54")
+    expect(horizon).to_contain_text("higher")
+    page.fill("#death_age", "")
+    expect(horizon).to_have_text("Enter two valid ages.")
+    page.fill("#death_age", "56")
+    expect(horizon).to_have_text("1 annual withdrawal · age 55")
+    page.fill("#retire_age", "40")
+    page.fill("#death_age", "90")
     # Instrument the call boundary only. Keep the calculator and random stream intact.
     page.evaluate("""() => {
       const calculate = requiredPrincipal;
@@ -37,6 +55,8 @@ with sync_playwright() as pw:
     expect(result).to_contain_text("95.38%")
     expect(result).to_contain_text("95.01%")
     expect(result).to_contain_text("50 annual withdrawals")
+    expect(page.locator(".principal-sub")).to_have_text(horizon.inner_text())
+    settings.click()
     page.fill("#voo_price", "1000")
     expect(page.locator("#quote")).to_contain_text("2,318.00 VOO")
     run.click()
@@ -67,10 +87,23 @@ with sync_playwright() as pw:
         field.fill(before)
         expect(page.locator("input:invalid")).to_have_count(0)
 
+    # A collapsed invalid control must be revealed and focusable on submit.
+    page.fill("#nom_return", "")
+    settings.click()
+    expect(page.locator("#nom_return")).to_be_hidden()
+    run.click()
+    expect(page.locator("#nom_return")).to_be_visible()
+    expect(page.locator("#nom_return")).to_be_focused()
+    page.fill("#nom_return", "7")
+    settings.click()
+    expect(settings).to_contain_text("Return 7.00%")
+    settings.click()
+    page.fill("#nom_return", "10.33")
     page.fill("#monthly_target", "5000")
     page.fill("#death_age", "41")
     page.press("#death_age", "Enter")
     expect(amount).to_have_text("$66,000")
+    expect(page.locator(".principal-sub")).to_have_text("1 annual withdrawal · age 40")
     expect(result).to_contain_text("deterministic")
     expect(result).not_to_contain_text("Wilson")
     page.fill("#tax_rate_value", "20")
@@ -102,14 +135,21 @@ with sync_playwright() as pw:
     page.close()
 
     phone = app(360, True)
+    phone.fill("#retire_age", "50")
+    expect(phone.locator("#horizon")).to_have_text("40 annual withdrawals · ages 50–89")
     phone.tap("#target_value")
     phone.fill("#target_value", "90")
     expect(phone.locator("#target")).to_have_value("90")
     phone.tap("#run")
     expect(phone.locator("#quote")).to_be_visible()
-    for width in (320, 360, 390, 540, 541, 768, 880, 881, 1024, 1366):
-        phone.set_viewport_size({"width": width, "height": 820})
-        assert phone.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+    expect(phone.locator(".principal-sub")).to_have_text("40 annual withdrawals · ages 50–89")
+    for expanded in (False, True):
+        if expanded:
+            phone.tap("#advanced > summary")
+            expect(phone.locator("#seed")).to_be_visible()
+        for width in (320, 360, 390, 540, 541, 768, 880, 881, 1024, 1366):
+            phone.set_viewport_size({"width": width, "height": 820})
+            assert phone.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
     assert not errors, errors
     assert not requests, requests
     print("Chromium", browser.version, "passed desktop, mobile layout, validation and replay checks.")
