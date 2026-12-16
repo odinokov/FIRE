@@ -386,7 +386,7 @@
           <summary>How the model works</summary>
           <p>Withdrawals start today and stop before the end age. Success means funding every withdrawal. The model assumes no other income, savings phase or required final balance.</p>
           <p>Annual returns are independent. Inflation carries over from year to year. Insurance premiums grow at a fixed rate. Tax applies to the full withdrawal.</p>
-          <p>The Monte Carlo intervals measure sampling error only. They exclude uncertainty about future market conditions.</p>
+          <p>The balance interval measures sampling error only. A separate set of simulations checks whether the estimated balance meets your success target.</p>
         </details>
       </div>
     </aside>
@@ -636,7 +636,6 @@ function render() {
   const {p, res} = lastRun;
   const amount = res.principal;
   const dollars = res.amountCI.map(x => usd(x)).join(' – ');
-  const probability = pct(res.pHat) + ' (95% Wilson interval ' + res.ci.map(x => pct(x)).join(' – ') + ')';
   const horizon = describeHorizon(p.retireAge, p.deathAge);
   const rows = [
     ['First gross withdrawal', usd(res.grossNeed, 2)],
@@ -646,9 +645,7 @@ function render() {
   if (res.exact) {
     rows.push(['Funding under these fixed cash flows', '100% · deterministic']);
   } else {
-    rows.push(['95% Monte Carlo interval for the balance', dollars],
-      ['Success on 10,000 fitting paths', pct(res.fitRate)],
-      ['Independent check on 10,000 new paths', probability]);
+    rows.push(['95% Monte Carlo interval for the balance', dollars]);
   }
   // The template interpolates only fixed labels and validated, formatted numbers.
   $('result').innerHTML = `

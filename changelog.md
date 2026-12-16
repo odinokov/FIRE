@@ -2,6 +2,7 @@
 
 ## 2026-12-16 · HTML calculator
 
+- Remove both simulated success rates and the Wilson interval from the results. Keep the independent check and its below-target warning.
 - Show the withdrawal count and age range as the user edits either age. Use the same wording in the result.
 - Group the main inputs and first withdrawal breakdown in one form. Keep a summary of rates visible when advanced settings are closed.
 - Reveal invalid settings on submission. Test age changes, hidden inputs and both layouts in Chromium.

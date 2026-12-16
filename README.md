@@ -42,7 +42,7 @@ CPI means consumer price index. The unit pp means percentage points. The price i
 - **Estimated balance** is the smallest multiple of $1,000 that funds at least the chosen fraction of 10,000 fitting paths. The calculator verifies that the previous grid point fails for every positive estimate.
 - **Initial gross withdrawal rate** equals the first withdrawal divided by that balance. It describes this scenario only.
 - **95% Monte Carlo interval for the balance** measures how precisely those paths locate the target quantile. Both limits are rounded up to the same dollar grid.
-- **Independent check** freezes the balance and evaluates 10,000 new paths. It reports the fraction funded and a 95% Wilson interval for that probability. An observed fraction below the target stays visible. The calculator never refits on these paths.
+- **Independent check** evaluates the same balance on 10,000 new paths without refitting. The HTML calculator warns if the observed success rate falls below the target. It keeps both simulated success rates and the 95% Wilson interval internal. Shiny still displays them.
 
 Both intervals describe sampling error conditional on the model. They exclude uncertainty in the assumptions and future market structure. One payment, zero costs or fully deterministic cash flows use direct arithmetic without sampling intervals.
 
